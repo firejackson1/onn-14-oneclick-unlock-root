@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=onn. Android 14 Unlock & Root [UNTESTED]
+Comment=[UNTESTED] Multi-device AVB unlock and Magisk v30.7 root wizard for Walmart onn. devices (YOC, jarvis2)
+Exec=bash -c 'cd "$(dirname "%k")" && ./run.sh'
+Icon=utilities-terminal
+Terminal=false
+Categories=Utility;System;

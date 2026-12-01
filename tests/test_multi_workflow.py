@@ -1,0 +1,141 @@
+"""Offline unit tests for multi-device profile matching, binary hashes, and guards."""
+from __future__ import annotations
+
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+APP_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(APP_ROOT))
+
+from onn_core.config import (  # noqa: E402
+    diagnose_mismatch,
+    load_registry,
+    match_external_model,
+    match_supported_profile,
+)
+from onn_core.root_engine import validate_android_boot_layout  # noqa: E402
+from onn_core.transport import StopError, parse_getprop, redact_serial  # noqa: E402
+from onn_core.unlock_engine import parse_lock_state, verify_packaged_files  # noqa: E402
+
+
+def _yoc_props(**overrides: str) -> dict[str, str]:
+    base = {
+        "ro.product.device": "YOC",
+        "ro.serialno": "GUSA1234567890",
+        "ro.build.fingerprint": "onn/onn_4k_gtv/YOC:14/URO4.260304.011.B1/15051976:user/release-keys",
+        "ro.bootloader": "01.01.260306.163417",
+        "ro.boot.slot_suffix": "_a",
+        "ro.product.cpu.abilist": "armeabi-v7a,armeabi",
+        "ro.boot.flash.locked": "1",
+        "ro.boot.vbmeta.device_state": "locked",
+        "ro.boot.verifiedbootstate": "green",
+        "sys.boot_completed": "1",
+    }
+    base.update(overrides)
+    return base
+
+
+def _jarvis2_us_props(**overrides: str) -> dict[str, str]:
+    base = {
+        "ro.product.device": "jarvis2",
+        "ro.serialno": "JUSA9876543210",
+        "ro.build.fingerprint": "onn/jarvis2/jarvis2:14/URO3.260203.035.A1/15640252:user/release-keys",
+        "ro.bootloader": "01.01.260525.135322",
+        "ro.boot.slot_suffix": "_b",
+        "ro.product.cpu.abilist": "armeabi-v7a,armeabi",
+    }
+    base.update(overrides)
+    return base
+
+
+def _jarvis2_row_props(**overrides: str) -> dict[str, str]:
+    base = {
+        "ro.product.device": "jarvis2",
+        "ro.serialno": "JCA1122334455",
+        "ro.build.fingerprint": "onn/jarvis2_row/jarvis2:14/URO3.260203.009.A2/15016191:user/release-keys",
+        "ro.bootloader": "01.01.260304.134947",
+        "ro.boot.slot_suffix": "_a",
+        "ro.product.cpu.abilist": "armeabi-v7a,armeabi",
+    }
+    base.update(overrides)
+    return base
+
+
+class TestMultiDeviceOneClick(unittest.TestCase):
+    def test_all_eight_packaged_files_match_sha256_manifest(self) -> None:
+        verified = verify_packaged_files()
+        self.assertEqual(len(verified), 8)
+        self.assertIn("bin/armeabi-v7a/read_state", verified)
+        self.assertIn("bin/armeabi-v7a/unlock_once_yoc", verified)
+        self.assertIn("bin/armeabi-v7a/unlock_once_jarvis2", verified)
+
+    def test_matches_yoc_profile(self) -> None:
+        reg = load_registry()
+        prof = match_supported_profile(_yoc_props(), reg)
+        self.assertIsNotNone(prof)
+        self.assertEqual(prof["id"], "yoc-15051976")
+        self.assertEqual(prof["root_partition_base"], "boot")
+        self.assertIsNone(match_supported_profile(_yoc_props(**{"ro.boot.slot_suffix": "_b"}), reg))
+
+    def test_matches_jarvis2_us_both_slots(self) -> None:
+        reg = load_registry()
+        for slot in ("_a", "_b"):
+            prof = match_supported_profile(_jarvis2_us_props(**{"ro.boot.slot_suffix": slot}), reg)
+            self.assertIsNotNone(prof)
+            self.assertEqual(prof["id"], "jarvis2-15640252")
+            self.assertEqual(prof["root_partition_base"], "init_boot")
+
+    def test_matches_jarvis2_row_and_flags_slot_b_unverified(self) -> None:
+        reg = load_registry()
+        prof = match_supported_profile(_jarvis2_row_props(), reg)
+        self.assertIsNotNone(prof)
+        self.assertEqual(prof["id"], "jarvis2-row-15016191")
+        self.assertTrue(prof["foreign_patch_source"])
+        self.assertIn("_b", prof["unverified_slots"])
+
+    def test_detects_earlier_2024_jarvis_sna_and_blocks_writes(self) -> None:
+        reg = load_registry()
+        sna = {"ro.product.device": "jarvis", "ro.build.fingerprint": "onn/jarvis/SNA:14/URO4.260304.011.B1/15051976:user/release-keys"}
+        self.assertIsNone(match_supported_profile(sna, reg))
+        ext = match_external_model(sna, reg)
+        self.assertIsNotNone(ext)
+        msg = diagnose_mismatch(sna, reg)
+        self.assertIn("onn-4k-pro-unlock-root", msg)
+
+    def test_validate_init_boot_v4_header(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "init_boot.img"
+            buf = bytearray(8388608)
+            buf[:8] = b"ANDROID!"
+            struct.pack_into("<II", buf, 8, 0, 102400)  # kernel=0, ramdisk=100KB
+            struct.pack_into("<I", buf, 40, 4)          # header_version=4
+            p.write_bytes(buf)
+            info = validate_android_boot_layout(p, "init_boot", 8388608)
+            self.assertEqual(info["header_version"], 4)
+            self.assertEqual(info["kernel_size"], 0)
+
+            # Non-zero kernel in init_boot must fail
+            struct.pack_into("<II", buf, 8, 4096, 102400)
+            p.write_bytes(buf)
+            with self.assertRaises(StopError):
+                validate_android_boot_layout(p, "init_boot", 8388608)
+
+    def test_serial_redaction_and_getprop(self) -> None:
+        self.assertEqual(redact_serial("GUSA1234567890"), "GUSA<REDACTED:14chars>")
+        self.assertEqual(redact_serial("JCA998877"), "JCA<REDACTED:9chars>")
+        self.assertEqual(parse_getprop("[ro.product.device]: [jarvis2]\n")["ro.product.device"], "jarvis2")
+
+    def test_parse_lock_state(self) -> None:
+        raw = '{"stage":"lock_state","rc":0,"errno":0,"ret":"0x00000000","origin":4,"a":0,"b":0,"c":0}\n'
+        self.assertEqual(parse_lock_state(raw), 0)
+
+    def test_lf_line_endings(self) -> None:
+        for rel in ("run.sh", "install-linux.sh", "Onn-OneClick.desktop", "onn_oneclick.py"):
+            self.assertNotIn(b"\r\n", (APP_ROOT / rel).read_bytes(), f"{rel} has CRLF!")
+
+
+if __name__ == "__main__":
+    unittest.main()

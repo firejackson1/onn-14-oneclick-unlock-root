@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Walmart onn. Android 14 Multi-Device One-Click Unlock & Root Wizard [UNTESTED].
+
+Supports:
+  - onn. 4K Streaming Box (YOC, US — Android 14 / 15051976, slot _a)
+  - 2026 onn. 4K Pro (jarvis2, US — Android 14 / 15640252, slots _a & _b)
+  - 2026 onn. 4K Pro (jarvis2, Canada/ROW — Android 14 / 15016191, slots _a & _b)
+  - Read-only /dev/tee0 OP-TEE AVB compatibility scanner for any other onn. model
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from onn_core.config import load_registry
+from onn_core.unlock_engine import verify_packaged_files
+
+
+def _can_launch_gui() -> bool:
+    if sys.platform == "linux" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return False
+    try:
+        import tkinter  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="[UNTESTED] Multi-device OP-TEE AVB unlock & Magisk v30.7 root wizard for Walmart onn. Android 14 devices."
+    )
+    parser.add_argument("--cli", action="store_true", help="Force interactive terminal mode instead of GUI")
+    parser.add_argument("--target", help="Explicit ADB device serial or IP:5555")
+    parser.add_argument("--adb", help="Explicit path to adb binary")
+    parser.add_argument("--fastboot", help="Explicit path to fastboot binary")
+    parser.add_argument("--check-only", action="store_true", help="Read-only status probe of a supported device")
+    parser.add_argument(
+        "--scan-compat",
+        action="store_true",
+        help="Read-only /dev/tee0 OP-TEE AVB compatibility scan on ANY connected Android TV device",
+    )
+    parser.add_argument("--list-profiles", action="store_true", help="List supported pinned device profiles and exit")
+    parser.add_argument("--verify-files", action="store_true", help="Verify packaged binary hashes offline and exit")
+    args = parser.parse_args(argv)
+
+    if hasattr(os, "umask"):
+        os.umask(0o077)
+
+    if args.verify_files:
+        verified = verify_packaged_files()
+        print(json.dumps({"packaged_inputs_verified": True, "files": verified}, indent=2))
+        return 0
+
+    if args.list_profiles:
+        reg = load_registry()
+        print(json.dumps(reg["supported_profiles"], indent=2))
+        return 0
+
+    if args.cli or args.check_only or args.scan_compat or not _can_launch_gui():
+        from onn_ui.cli import run_cli
+        return run_cli(
+            target=args.target,
+            adb=args.adb,
+            fastboot=args.fastboot,
+            check_only=args.check_only,
+            scan_compat=args.scan_compat,
+        )
+
+    from onn_ui.gui import run_gui
+    return run_gui(target=args.target, adb=args.adb, fastboot=args.fastboot)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

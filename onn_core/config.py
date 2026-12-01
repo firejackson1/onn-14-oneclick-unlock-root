@@ -1,0 +1,119 @@
+"""Multi-device profile registry, paths, and constants."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+APP_ROOT = Path(__file__).resolve().parent.parent
+ASSETS_DIR = APP_ROOT / "assets"
+WORK_DIR = APP_ROOT / "work"
+CACHE_DIR = APP_ROOT / "cache"
+
+PROFILES_PATH = ASSETS_DIR / "profiles.json"
+NATIVE_SHA256_PATH = ASSETS_DIR / "NATIVE_SHA256.json"
+
+FETCH_OTA_TOOL = ASSETS_DIR / "tools" / "fetch_full_ota_partitions.py"
+INSPECT_BOOT_TOOL = ASSETS_DIR / "tools" / "inspect_boot_image.py"
+READ_STATE_BIN = ASSETS_DIR / "bin" / "armeabi-v7a" / "read_state"
+
+UNLOCKED_BOOT_PROPS = {
+    "ro.boot.flash.locked": "0",
+    "ro.boot.vbmeta.device_state": "unlocked",
+    "ro.boot.verifiedbootstate": "orange",
+}
+
+IDENTITY_FIELDS = (
+    "ro.product.device",
+    "ro.product.model",
+    "ro.serialno",
+    "ro.build.fingerprint",
+    "ro.bootloader",
+    "ro.boot.slot_suffix",
+    "ro.product.cpu.abilist",
+    "ro.boot.flash.locked",
+    "ro.boot.vbmeta.device_state",
+    "ro.boot.verifiedbootstate",
+    "sys.boot_completed",
+)
+
+UDEV_RULE_PATH = Path("/etc/udev/rules.d/51-onn-fastboot.rules")
+UDEV_RULE_CONTENT = (
+    'SUBSYSTEM=="usb", ATTRS{idVendor}=="18d1", ATTRS{idProduct}=="4ee0", MODE="0666"\n'
+    'SUBSYSTEM=="usb", ATTRS{idVendor}=="18d1", ATTRS{idProduct}=="4ee7", MODE="0666"\n'
+)
+
+
+def load_registry() -> dict:
+    return json.loads(PROFILES_PATH.read_text(encoding="utf-8"))
+
+
+def match_supported_profile(props: dict[str, str], registry: dict | None = None) -> dict | None:
+    """Return the exact matching supported profile for `props`, or None if unsupported."""
+    reg = registry or load_registry()
+    fp = props.get("ro.build.fingerprint", "")
+    dev = props.get("ro.product.device", "")
+    bl = props.get("ro.bootloader", "")
+    slot = props.get("ro.boot.slot_suffix", "")
+    serial = props.get("ro.serialno", "")
+    abilist = props.get("ro.product.cpu.abilist", "").split(",")
+
+    for prof in reg["supported_profiles"]:
+        if dev != prof["device"] or fp != prof["fingerprint"] or bl != prof["bootloader"]:
+            continue
+        if slot not in prof["supported_slots"]:
+            continue
+        if prof["abi"] not in abilist:
+            continue
+        if not any(re.fullmatch(pfx + r"[A-Za-z0-9]+", serial) for pfx in prof["serial_prefixes"]):
+            continue
+        return prof
+    return None
+
+
+def match_external_model(props: dict[str, str], registry: dict | None = None) -> dict | None:
+    reg = registry or load_registry()
+    dev = props.get("ro.product.device", "")
+    for ext in reg.get("known_external_models", []):
+        if ext["device"] == dev:
+            return ext
+    return None
+
+
+def diagnose_mismatch(props: dict[str, str], registry: dict | None = None) -> str:
+    """Explain clearly why a connected device did not match a pinned profile."""
+    reg = registry or load_registry()
+    ext = match_external_model(props, reg)
+    if ext:
+        return f"Detected {ext['name']} ({ext['device']}): {ext['note']} ({ext['repo']})"
+
+    dev = props.get("ro.product.device", "<unknown>")
+    fp = props.get("ro.build.fingerprint", "<unknown>")
+    bl = props.get("ro.bootloader", "<unknown>")
+    slot = props.get("ro.boot.slot_suffix", "<unknown>")
+    serial = props.get("ro.serialno", "<unknown>")
+    serial_pfx = serial[:4] if len(serial) >= 4 else serial
+
+    candidates = [p for p in reg["supported_profiles"] if p["device"] == dev]
+    if not candidates:
+        supported_names = ", ".join(sorted({p["device"] for p in reg["supported_profiles"]}))
+        return (
+            f"Unsupported device '{dev}' (fingerprint: {fp}). "
+            f"Pinned unlock+root profiles currently cover: {supported_names}. "
+            "Use 'Scan Compatibility (Read-Only)' to safely test if /dev/tee0 OP-TEE AVB TA "
+            "is reachable on this device and export a report."
+        )
+
+    reasons: list[str] = []
+    for p in candidates:
+        diffs = []
+        if fp != p["fingerprint"]:
+            diffs.append(f"fingerprint '{fp}' != '{p['fingerprint']}'")
+        if bl != p["bootloader"]:
+            diffs.append(f"bootloader '{bl}' != '{p['bootloader']}'")
+        if slot not in p["supported_slots"]:
+            diffs.append(f"slot '{slot}' not in {p['supported_slots']}")
+        if not any(re.fullmatch(pfx + r"[A-Za-z0-9]+", serial) for pfx in p["serial_prefixes"]):
+            diffs.append(f"serial prefix '{serial_pfx}...' not in {p['serial_prefixes']}")
+        reasons.append(f"[{p['id']}] " + "; ".join(diffs))
+    return f"Device '{dev}' matched hardware family, but failed strict profile checks: " + " | ".join(reasons)

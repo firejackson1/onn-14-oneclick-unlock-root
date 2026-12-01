@@ -1,0 +1,81 @@
+{
+  "magisk": {
+    "version": "30.7",
+    "package": "com.topjohnwu.magisk",
+    "apk_url": "https://github.com/topjohnwu/Magisk/releases/download/v30.7/Magisk-v30.7.apk",
+    "apk_sha256": "e0d32d2123532860f97123d927b1bb86c4e08e6fd8a48bfc6b5bee0afae9ebd5"
+  },
+  "supported_profiles": [
+    {
+      "id": "yoc-15051976",
+      "name": "onn. 4K Streaming Box (YOC, US)",
+      "device": "YOC",
+      "serial_prefixes": ["GUSA"],
+      "fingerprint": "onn/onn_4k_gtv/YOC:14/URO4.260304.011.B1/15051976:user/release-keys",
+      "bootloader": "01.01.260306.163417",
+      "abi": "armeabi-v7a",
+      "supported_slots": ["_a"],
+      "unverified_slots": [],
+      "unlock_binary": "bin/armeabi-v7a/unlock_once_yoc",
+      "root_partition_base": "boot",
+      "ota_url": "https://android.googleapis.com/packages/ota-api/package/f504b3fd7088e606bc8eaba9542a03709b474d62.zip",
+      "stock_partition_size": 67108864,
+      "stock_partition_sha256": "9573ad1de84af6bef755b6ff355983831e5864e3c40fdc4901d5ccfabcc4d092",
+      "patched_partition_sha256": "639060ccec7f7419f665a66faf630059606ffb428199a765a64afba8f0fd0cd8",
+      "foreign_patch_source": false,
+      "foreign_source_warning": null,
+      "usb_cable_note": "Micro-USB OTG/data cable connected between the YOC and this Linux host.",
+      "upstream_repo": "https://github.com/firejackson1/yoc-14-root-unlock"
+    },
+    {
+      "id": "jarvis2-15640252",
+      "name": "2026 onn. 4K Pro (jarvis2, US)",
+      "device": "jarvis2",
+      "serial_prefixes": ["JUSA"],
+      "fingerprint": "onn/jarvis2/jarvis2:14/URO3.260203.035.A1/15640252:user/release-keys",
+      "bootloader": "01.01.260525.135322",
+      "abi": "armeabi-v7a",
+      "supported_slots": ["_a", "_b"],
+      "unverified_slots": [],
+      "unlock_binary": "bin/armeabi-v7a/unlock_once_jarvis2",
+      "root_partition_base": "init_boot",
+      "ota_url": "https://android.googleapis.com/packages/ota-api/package/7c8075293d8380cc8f77feb9c47be5ed9d307adb.zip",
+      "stock_partition_size": 8388608,
+      "stock_partition_sha256": "2bda4f31dd2fae6afef022e845c3e0ac0ac99a0dbccba78a00735b1a3986bf30",
+      "patched_partition_sha256": null,
+      "foreign_patch_source": false,
+      "foreign_source_warning": null,
+      "usb_cable_note": "USB data cable to the 4K Pro USB port (for cable-free network DSU rooting, use openensemble/onn-4k-pro-2026-unlock-root).",
+      "upstream_repo": "https://github.com/openensemble/onn-4k-pro-2026-unlock-root"
+    },
+    {
+      "id": "jarvis2-row-15016191",
+      "name": "2026 onn. 4K Pro (jarvis2, Canada / ROW)",
+      "device": "jarvis2",
+      "serial_prefixes": ["JCA"],
+      "fingerprint": "onn/jarvis2_row/jarvis2:14/URO3.260203.009.A2/15016191:user/release-keys",
+      "bootloader": "01.01.260304.134947",
+      "abi": "armeabi-v7a",
+      "supported_slots": ["_a", "_b"],
+      "unverified_slots": ["_b"],
+      "unlock_binary": "bin/armeabi-v7a/unlock_once_jarvis2",
+      "root_partition_base": "init_boot",
+      "ota_url": "https://android.googleapis.com/packages/ota-api/package/7c8075293d8380cc8f77feb9c47be5ed9d307adb.zip",
+      "stock_partition_size": 8388608,
+      "stock_partition_sha256": "2bda4f31dd2fae6afef022e845c3e0ac0ac99a0dbccba78a00735b1a3986bf30",
+      "patched_partition_sha256": null,
+      "foreign_patch_source": true,
+      "foreign_source_warning": "Canada/ROW build 15016191 patches the approved US 15640252 init_boot image (reported working on slot _a in upstream PR #4). No original Canadian factory init_boot backup exists on an unrooted box.",
+      "usb_cable_note": "USB data cable to the 4K Pro USB port (for cable-free network DSU rooting, use openensemble/onn-4k-pro-2026-unlock-root).",
+      "upstream_repo": "https://github.com/openensemble/onn-4k-pro-2026-unlock-root"
+    }
+  ],
+  "known_external_models": [
+    {
+      "device": "jarvis",
+      "name": "2024 onn. 4K Pro (jarvis / SNA — Earlier Generation)",
+      "note": "Earlier 2024 4K Pro uses the USB-thumb-drive workflow in openensemble/onn-4k-pro-unlock-root. Never flash jarvis2 or YOC images onto jarvis/SNA. You can run 'Scan Compatibility (Read-Only)' here to safely check whether /dev/tee0 OP-TEE AVB TA is also accessible from ADB shell on your unit.",
+      "repo": "https://github.com/openensemble/onn-4k-pro-unlock-root"
+    }
+  ]
+}
