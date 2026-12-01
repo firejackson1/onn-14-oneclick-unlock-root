@@ -266,12 +266,12 @@ class OnnMultiWorkflow:
             )
             require(proceed_slot, "Stopped on unverified slot confirmation.")
 
-        if prof.get("foreign_patch_source") and prof.get("foreign_source_warning"):
+        if prof.get("foreign_source_warning"):
             proceed_row = self.cb.confirm(
-                "Regional Firmware Notice",
+                "Model / Firmware Notice",
                 f"{prof['foreign_source_warning']}\n\nContinue?",
             )
-            require(proceed_row, "Stopped on regional firmware confirmation.")
+            require(proceed_row, "Stopped on model notice confirmation.")
 
         self.cb.set_stage("detect", "done")
 
@@ -348,7 +348,7 @@ class OnnMultiWorkflow:
         if probe.su_binary_present:
             skip_flash = self.cb.confirm(
                 "su binary already present — skip Fastbootd flash?",
-                f"A `su` binary is already mounted on this {prof['device']}.\n\n"
+                f"A `su` binary is already mounted on this {probe.device}.\n\n"
                 f"Click Yes to skip flashing `{probe.target_partition}` and go straight to verification.\n"
                 "Click No to flash the newly verified patched image via Fastbootd.",
             )

@@ -1,81 +1,68 @@
 # Walmart `onn.` Android 14 Multi-Device Unlock & Root Wizard (`UNTESTED`)
 
 > [!WARNING]
-> **UNTESTED UNIFIED WRAPPER:** This repository combines the SHA-256-verified native binaries and OTA/Magisk workflows from [`firejackson1/yoc-14-root-unlock`](https://github.com/firejackson1/yoc-14-root-unlock) and [`openensemble/onn-4k-pro-2026-unlock-root`](https://github.com/openensemble/onn-4k-pro-2026-unlock-root) into a single Linux GUI & CLI app. While the underlying native helpers were verified in their respective upstream repositories, **this unified multi-device wrapper itself has NOT yet been executed end-to-end on live hardware.** Use at your own risk, or refer to each model's upstream guide.
+> **UNTESTED UNIFIED WRAPPER:** This repository combines the SHA-256-verified native binaries and OTA/Magisk workflows from [`firejackson1/yoc-14-root-unlock`](https://github.com/firejackson1/yoc-14-root-unlock), [`openensemble/onn-4k-pro-2026-unlock-root`](https://github.com/openensemble/onn-4k-pro-2026-unlock-root), and [`openensemble/onn-4k-pro-unlock-root`](https://github.com/openensemble/onn-4k-pro-unlock-root) into a single cross-platform **Desktop GUI (`tkinter`) + Terminal CLI** app for **Linux and Windows**. While the underlying native helpers were verified in their upstream repositories, **this unified wrapper itself has NOT yet been run end-to-end on live hardware.**
 
 ---
 
-## Supported Models (Auto-Detected)
+## Features & Graphical UI
 
-All supported models use the same direct **OP-TEE AVB Trusted Application** (`023f8f1a-292a-432b-8fc4-de8471358067`) unlock over `/dev/tee0` from an ordinary ADB shell (`uid=2000`), followed by **HTTP range extraction** of the exact stock partition from Google's signed OTA, **on-device Magisk v30.7 (`armeabi-v7a`) patching**, and **userspace Recovery `fastbootd` flashing**:
-
-| Model | Codename | Serial Prefix | Pinned Android 14 Build | Bootloader | Supported Slots | Flash Target |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **onn. 4K Streaming Box (US)** | `YOC` | `GUSA` | `URO4.260304.011.B1` (`15051976`) | `01.01.260306.163417` | `_a` | `boot_a` (64 MiB) |
-| **2026 onn. 4K Pro (US)** | `jarvis2` | `JUSA` | `URO3.260203.035.A1` (`15640252`) | `01.01.260525.135322` | `_a`, `_b` | `init_boot_a` / `init_boot_b` (8 MiB) |
-| **2026 onn. 4K Pro (Canada / ROW)** | `jarvis2` | `JCA` | `URO3.260203.009.A2` (`15016191`) | `01.01.260304.134947` | `_a` *(reported)*, `_b` *(unverified)* | `init_boot_a` / `init_boot_b` (8 MiB, US `15640252` patch source) |
-
-> [!NOTE]
-> * **2024 onn. 4K Pro (`jarvis` / `SNA` — Earlier Model):** Automatically detected and blocked from `jarvis2`/`YOC` writes, with a direct pointer to [`openensemble/onn-4k-pro-unlock-root`](https://github.com/openensemble/onn-4k-pro-unlock-root).
-> * **Cable-free `jarvis2` rooting:** This tool flashes `init_boot` over USB Recovery `fastbootd`. If you do not have a USB data cable for the 2026 4K Pro, use the network DSU workflow in [`openensemble/onn-4k-pro-2026-unlock-root`](https://github.com/openensemble/onn-4k-pro-2026-unlock-root).
+* **Full Desktop Graphical UI (`onn_ui/gui.py`):** Dark-slate Tkinter window with ADB device dropdown, Wi-Fi IP connect, auto-detected model badge, 8-stage live progress checklist, scrollable receipt log, and one-click buttons for **Unlock & Root**, **Check Supported Device**, and **Scan Any `onn.` Compatibility (Read-Only)**.
+* **Headless CLI Fallback (`onn_ui/cli.py`):** Automatically switches to an interactive terminal wizard over SSH or with `--cli`.
+* **Zero `pip` Dependencies:** Runs on standard Python 3.10+ on both **Linux** and **Windows**.
 
 ---
 
-## Universal Compatibility Scanner (Other `onn.` Models)
+## Supported & Recognized `onn.` Devices
 
-Have a **2025 onn. 4K Plus**, **onn. FHD Streaming Stick**, **2024 `jarvis/SNA`**, or a newer firmware build?
+### 1. Active Profiles (`assets/profiles.json`)
 
-Click **`Scan Any onn. Compatibility (Read-Only)`** in the GUI (or run `./run.sh --scan-compat`) to perform a **100% read-only probe** (zero writes):
+| Model | Codename | Serial | Android 14 Build | Bootloader | Slots | Flash Target | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **2023 onn. 4K Streaming Box (US)** | `YOC` | `GUSA` | `URO4.260304.011.B1` (`15051976`) | `01.01.260306.163417` | `_a` | `boot_a` (64 MiB) | Bundled `unlock_once_yoc` |
+| **2026 onn. 4K Pro V2 (US)** | `jarvis2` | `JUSA` | `URO3.260203.035.A1` (`15640252`) | `01.01.260525.135322` | `_a`, `_b` | `init_boot_a` / `_b` (8 MiB) | Bundled `unlock_once_jarvis2` |
+| **2026 onn. 4K Pro V2 (CA / ROW)** | `jarvis2` | `JCA` | `URO3.260203.009.A2` (`15016191`) | `01.01.260304.134947` | `_a`, `_b` | `init_boot_a` / `_b` (8 MiB, US `15640252` patch source) | Bundled `unlock_once_jarvis2` |
+| **2024 onn. 4K Pro V1 (`15051976`)** | `SNA` / `jarvis` | Any | `URO4.260304.011.B1` (`15051976`) | `01.01.260304.175641` | `_a`, `_b` | `boot_a` / `boot_b` (96 MiB) | Experimental `/dev/tee0` (`build_unlock_once_sna.sh` if locked) |
+| **2024 onn. 4K Pro V1 (`16202347`)** | `SNA` / `jarvis` | Any | `URO4.260304.092` (`16202347`) | `01.01.260304.175641` | `_a`, `_b` | `boot_a` / `boot_b` (96 MiB) | Experimental `/dev/tee0` (`build_unlock_once_sna.sh` if locked) |
 
-1. Captures device codename, build fingerprint, bootloader, active slot, and ABI list (with your hardware serial automatically redacted).
-2. Inspects `/dev/tee*` permissions and tests whether OP-TEE AVB TA `023f8f1a-292a-432b-8fc4-de8471358067` responds to read-only command `2` (`read_state`) from ADB shell.
-3. Detects whether the device uses `init_boot` or `boot` for its generic ramdisk.
-4. Saves a shareable `compatibility-report-redacted.json` inside `work/` so new models can be added safely to [`assets/profiles.json`](assets/profiles.json).
+### 2. Recognized `onn.` Catalog & Universal `/dev/tee0` Scanner
 
----
+Plugging in **any** other `onn.` model identifies it by name and guides you accordingly:
 
-## Quick Start on Linux
-
-1. **Clone and run the one-step Linux setup** (installs `adb`, `fastboot`, `python3-tk`, USB `udev` rules for `18d1:4ee0` / `18d1:4ee7`, verifies all 8 bundled file hashes, and creates a Desktop icon):
-
-   ```bash
-   git clone https://github.com/firejackson1/onn-14-oneclick-unlock-root.git
-   cd onn-14-oneclick-unlock-root
-   chmod +x install-linux.sh run.sh
-   ./install-linux.sh
-   ```
-
-2. **Enable USB Debugging on your TV:**
-   * **Settings → System → About** → click **Android TV OS build** 7 times.
-   * **Settings → System → Developer options** → enable **USB debugging**.
-   * Connect the box to your Linux PC with a USB data cable and approve **"Allow USB debugging?"** on your TV.
-
-3. **Launch the app** (double-click the Desktop shortcut, or run from a terminal):
-
-   ```bash
-   ./run.sh                  # Graphical Tkinter wizard (falls back to CLI if headless)
-   ./run.sh --cli            # Force interactive terminal wizard
-   ./run.sh --check-only     # Read-only status probe of a supported YOC / jarvis2
-   ./run.sh --scan-compat    # Read-only /dev/tee0 compatibility scan on ANY device
-   ./run.sh --list-profiles  # Print all pinned profiles as JSON
-   ./run.sh --verify-files   # Offline SHA-256 check of bundled binaries & C sources
-   ```
+* **`coffey` (2025 onn. 4K Plus — SDMC `DV6116N`, Amlogic S905X5M):** High-probability OP-TEE AVB candidate — run **`Scan Any onn. Compatibility (Read-Only)`** (`--scan-compat`) to safely probe `/dev/tee0` and save a redacted report so its OTA hash and binary can be added!
+* **`XNA` (`onn_2k_gtv` — 2023 onn. FHD Stick, SDMC `DV6101K`, Amlogic S805X2):** High-probability OP-TEE AVB candidate — run **`Scan Any onn. Compatibility (Read-Only)`** (`--scan-compat`).
+* **`wayne` (Realtek RTD1325, `UKRB` branch):** Flagged as Realtek silicon (not Amlogic OP-TEE).
+* **`dopinder` (2021 4K UHD `STI6140`) & `stephen` (2021 FHD `DV6073S`):** Flagged as standard `fastboot flashing unlock` models.
 
 ---
 
-## Safety Architecture
+## Quick Start
 
-* **Zero external `pip` dependencies** — pure Python 3.10+ standard library.
-* **Strict identity & hash pinning** — verifies all 8 files in [`assets/NATIVE_SHA256.json`](assets/NATIVE_SHA256.json) before touching any device, binds hardware serial + fingerprint + bootloader + active slot across reboots, and checks `boot_id` before and after TEE calls.
-* **Single-write discipline** — exclusive host (`work/devices/<serial-sha256>/unlock-attempt.json`) and on-device (`/data/local/tmp/oe26-avb-.../attempt-consumed`) attempt markers; never auto-retries a failed write or flash; never invokes `adb reboot bootloader`.
-* **Resumable 8-stage state machine** — safe to close and re-open at any checkpoint; passive probes never invoke `su` (avoiding Magisk's 10-second auto-deny).
-* **Optional background OTA blocker** — offers to set Android's standard `ota_disable_automatic_update=1` preference after root verification so background updates don't overwrite your rooted partition.
+### Linux
+
+```bash
+git clone https://github.com/firejackson1/onn-14-oneclick-unlock-root.git
+cd onn-14-oneclick-unlock-root
+chmod +x install-linux.sh run.sh
+./install-linux.sh
+./run.sh
+```
+
+### Windows
+
+1. Install [Python 3.10+](https://www.python.org/downloads/windows/) (leave **tcl/tk and IDLE** checked for the GUI).
+2. Clone or download this repository and double-click **`run-windows.bat`** *(automatically downloads Google `platform-tools` `adb.exe` + `fastboot.exe` into `cache\platform-tools\` on first run)*.
+3. Ensure the **Google USB / WinUSB** driver is installed in Windows Device Manager (or via [Zadig](https://zadig.akeo.ie/)) when the box enters Fastbootd (`18d1:4ee0`).
 
 ---
 
-## Credits & Upstream Sources
+## CLI Reference
 
-* [`firejackson1/yoc-14-root-unlock`](https://github.com/firejackson1/yoc-14-root-unlock) — `YOC` direct AVB unlock, OTA range extractor, boot inspector, and root procedure
-* [`openensemble/onn-4k-pro-2026-unlock-root`](https://github.com/openensemble/onn-4k-pro-2026-unlock-root) — `jarvis2` (US & Canada/ROW) direct AVB unlock protocol and safety orchestration
-* [`openensemble/onn-4k-pro-unlock-root`](https://github.com/openensemble/onn-4k-pro-unlock-root) — 2024 `jarvis/SNA` OP-TEE AVB research
-* [Magisk v30.7](https://github.com/topjohnwu/Magisk/releases/tag/v30.7) (GPL-3.0) — downloaded directly from official GitHub releases at runtime (not redistributed here)
+```bash
+./run.sh                  # Launch graphical Tkinter desktop UI
+./run.sh --cli            # Force interactive terminal wizard
+./run.sh --check-only     # Read-only status probe of a supported profile
+./run.sh --scan-compat    # 100% read-only /dev/tee0 OP-TEE AVB scan on ANY device
+./run.sh --list-profiles  # Print all profiles in assets/profiles.json
+./run.sh --verify-files   # Offline SHA-256 verification of bundled native files
+```

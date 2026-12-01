@@ -64,8 +64,21 @@ def _jarvis2_row_props(**overrides: str) -> dict[str, str]:
     return base
 
 
+def _sna_props(**overrides: str) -> dict[str, str]:
+    base = {
+        "ro.product.device": "SNA",
+        "ro.serialno": "SUSA1234567890",
+        "ro.build.fingerprint": "onn/jarvis/SNA:14/URO4.260304.011.B1/15051976:user/release-keys",
+        "ro.bootloader": "01.01.260304.175641",
+        "ro.boot.slot_suffix": "_b",
+        "ro.product.cpu.abilist": "armeabi-v7a,armeabi",
+    }
+    base.update(overrides)
+    return base
+
+
 class TestMultiDeviceOneClick(unittest.TestCase):
-    def test_all_eight_packaged_files_match_sha256_manifest(self) -> None:
+    def test_all_packaged_files_match_sha256_manifest(self) -> None:
         verified = verify_packaged_files()
         self.assertEqual(len(verified), 8)
         self.assertIn("bin/armeabi-v7a/read_state", verified)
@@ -96,28 +109,32 @@ class TestMultiDeviceOneClick(unittest.TestCase):
         self.assertTrue(prof["foreign_patch_source"])
         self.assertIn("_b", prof["unverified_slots"])
 
-    def test_detects_earlier_2024_jarvis_sna_and_blocks_writes(self) -> None:
+    def test_matches_sna_experimental_profiles(self) -> None:
         reg = load_registry()
-        sna = {"ro.product.device": "jarvis", "ro.build.fingerprint": "onn/jarvis/SNA:14/URO4.260304.011.B1/15051976:user/release-keys"}
-        self.assertIsNone(match_supported_profile(sna, reg))
-        ext = match_external_model(sna, reg)
-        self.assertIsNotNone(ext)
-        msg = diagnose_mismatch(sna, reg)
-        self.assertIn("onn-4k-pro-unlock-root", msg)
+        prof = match_supported_profile(_sna_props(), reg)
+        self.assertIsNotNone(prof)
+        self.assertEqual(prof["id"], "sna-15051976")
+        self.assertEqual(prof["stock_partition_size"], 100663296)
+
+    def test_recognizes_coffey_xna_wayne_dopinder(self) -> None:
+        reg = load_registry()
+        for dev in ("coffey", "XNA", "wayne", "dopinder", "stephen"):
+            ext = match_external_model({"ro.product.device": dev}, reg)
+            self.assertIsNotNone(ext, f"Expected {dev} in known_external_models")
+            self.assertIn(dev.lower(), diagnose_mismatch({"ro.product.device": dev}, reg).lower())
 
     def test_validate_init_boot_v4_header(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "init_boot.img"
             buf = bytearray(8388608)
             buf[:8] = b"ANDROID!"
-            struct.pack_into("<II", buf, 8, 0, 102400)  # kernel=0, ramdisk=100KB
-            struct.pack_into("<I", buf, 40, 4)          # header_version=4
+            struct.pack_into("<II", buf, 8, 0, 102400)
+            struct.pack_into("<I", buf, 40, 4)
             p.write_bytes(buf)
             info = validate_android_boot_layout(p, "init_boot", 8388608)
             self.assertEqual(info["header_version"], 4)
             self.assertEqual(info["kernel_size"], 0)
 
-            # Non-zero kernel in init_boot must fail
             struct.pack_into("<II", buf, 8, 4096, 102400)
             p.write_bytes(buf)
             with self.assertRaises(StopError):

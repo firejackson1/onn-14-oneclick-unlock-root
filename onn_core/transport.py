@@ -51,8 +51,13 @@ def find_tool(name: str, explicit: str | None = None) -> str | None:
     found = shutil.which(name)
     if found:
         return found
+    app_root = Path(__file__).resolve().parent.parent
+    exe = f"{name}.exe"
     for candidate in (
+        app_root / "cache" / "platform-tools" / name,
+        app_root / "cache" / "platform-tools" / exe,
         Path.home() / "platform-tools" / name,
+        Path.home() / "platform-tools" / exe,
         Path("/usr/local/bin") / name,
         Path("/usr/bin") / name,
         Path("/opt/android-sdk/platform-tools") / name,

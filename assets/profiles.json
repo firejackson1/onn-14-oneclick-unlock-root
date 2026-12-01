@@ -9,7 +9,7 @@
     {
       "id": "yoc-15051976",
       "name": "onn. 4K Streaming Box (YOC, US)",
-      "device": "YOC",
+      "device_names": ["YOC"],
       "serial_prefixes": ["GUSA"],
       "fingerprint": "onn/onn_4k_gtv/YOC:14/URO4.260304.011.B1/15051976:user/release-keys",
       "bootloader": "01.01.260306.163417",
@@ -24,13 +24,13 @@
       "patched_partition_sha256": "639060ccec7f7419f665a66faf630059606ffb428199a765a64afba8f0fd0cd8",
       "foreign_patch_source": false,
       "foreign_source_warning": null,
-      "usb_cable_note": "Micro-USB OTG/data cable connected between the YOC and this Linux host.",
+      "usb_cable_note": "Micro-USB OTG/data cable connected between the YOC and this computer.",
       "upstream_repo": "https://github.com/firejackson1/yoc-14-root-unlock"
     },
     {
       "id": "jarvis2-15640252",
       "name": "2026 onn. 4K Pro (jarvis2, US)",
-      "device": "jarvis2",
+      "device_names": ["jarvis2"],
       "serial_prefixes": ["JUSA"],
       "fingerprint": "onn/jarvis2/jarvis2:14/URO3.260203.035.A1/15640252:user/release-keys",
       "bootloader": "01.01.260525.135322",
@@ -51,7 +51,7 @@
     {
       "id": "jarvis2-row-15016191",
       "name": "2026 onn. 4K Pro (jarvis2, Canada / ROW)",
-      "device": "jarvis2",
+      "device_names": ["jarvis2"],
       "serial_prefixes": ["JCA"],
       "fingerprint": "onn/jarvis2_row/jarvis2:14/URO3.260203.009.A2/15016191:user/release-keys",
       "bootloader": "01.01.260304.134947",
@@ -68,14 +68,80 @@
       "foreign_source_warning": "Canada/ROW build 15016191 patches the approved US 15640252 init_boot image (reported working on slot _a in upstream PR #4). No original Canadian factory init_boot backup exists on an unrooted box.",
       "usb_cable_note": "USB data cable to the 4K Pro USB port (for cable-free network DSU rooting, use openensemble/onn-4k-pro-2026-unlock-root).",
       "upstream_repo": "https://github.com/openensemble/onn-4k-pro-2026-unlock-root"
+    },
+    {
+      "id": "sna-15051976",
+      "name": "2024 onn. 4K Pro V1 (jarvis / SNA — Build 15051976) [EXPERIMENTAL /dev/tee0]",
+      "device_names": ["SNA", "jarvis"],
+      "serial_prefixes": [],
+      "fingerprint": "onn/jarvis/SNA:14/URO4.260304.011.B1/15051976:user/release-keys",
+      "bootloader": "01.01.260304.175641",
+      "abi": "armeabi-v7a",
+      "supported_slots": ["_a", "_b"],
+      "unverified_slots": ["_a"],
+      "unlock_binary": "bin/armeabi-v7a/unlock_once_sna",
+      "root_partition_base": "boot",
+      "ota_url": "https://android.googleapis.com/packages/ota-api/package/c8dfd1aaa56643f4c2f86adb72045884a978e31a.zip",
+      "stock_partition_size": 100663296,
+      "stock_partition_sha256": "5c5a874dd2e3e5b2ad87903a3d53a6f8b3ebcebe2ad64a28fd837d1a07ceaad8",
+      "patched_partition_sha256": "2447a78a0580a804b3997b3920e9198a437aedf7294ec2907952d2ef751d36a3",
+      "foreign_patch_source": false,
+      "foreign_source_warning": "2024 jarvis/SNA direct /dev/tee0 shell unlock is experimental (run 'Scan Any onn. Compatibility' first to confirm /dev/tee0 access, and run tools/build_unlock_once_sna.sh with Android NDK if locked; for the proven USB-thumb-drive flow use openensemble/onn-4k-pro-unlock-root). Note: SNA has blank init_boot partitions; real ramdisk is in boot (96 MiB).",
+      "usb_cable_note": "USB data cable connected to the 4K Pro USB port.",
+      "upstream_repo": "https://github.com/openensemble/onn-4k-pro-unlock-root"
+    },
+    {
+      "id": "sna-16202347",
+      "name": "2024 onn. 4K Pro V1 (jarvis / SNA — Build 16202347) [EXPERIMENTAL /dev/tee0]",
+      "device_names": ["SNA", "jarvis"],
+      "serial_prefixes": [],
+      "fingerprint": "onn/jarvis/SNA:14/URO4.260304.092/16202347:user/release-keys",
+      "bootloader": "01.01.260304.175641",
+      "abi": "armeabi-v7a",
+      "supported_slots": ["_a", "_b"],
+      "unverified_slots": ["_a", "_b"],
+      "unlock_binary": "bin/armeabi-v7a/unlock_once_sna",
+      "root_partition_base": "boot",
+      "ota_url": "https://android.googleapis.com/packages/ota-api/package/c21f38cd1d378de1c1dda549f18f7effae7733f2.zip",
+      "stock_partition_size": 100663296,
+      "stock_partition_sha256": "8c4b8f5e65fada161cd72450c20cf963c0e1d02aebb96337264e7b7a7ab4f26a",
+      "patched_partition_sha256": "89945a17cafdfb9d11b051ddd69c0a68fc7c6fe91b222d439a5036a1d59a50de",
+      "foreign_patch_source": false,
+      "foreign_source_warning": "Fresh unlock and root on SNA 16202347 is UNTESTED on hardware. Run 'Scan Any onn. Compatibility' first to verify /dev/tee0 shell access.",
+      "usb_cable_note": "USB data cable connected to the 4K Pro USB port.",
+      "upstream_repo": "https://github.com/openensemble/onn-4k-pro-unlock-root"
     }
   ],
   "known_external_models": [
     {
-      "device": "jarvis",
-      "name": "2024 onn. 4K Pro (jarvis / SNA — Earlier Generation)",
-      "note": "Earlier 2024 4K Pro uses the USB-thumb-drive workflow in openensemble/onn-4k-pro-unlock-root. Never flash jarvis2 or YOC images onto jarvis/SNA. You can run 'Scan Compatibility (Read-Only)' here to safely check whether /dev/tee0 OP-TEE AVB TA is also accessible from ADB shell on your unit.",
-      "repo": "https://github.com/openensemble/onn-4k-pro-unlock-root"
+      "device": "coffey",
+      "name": "2025 onn. 4K Plus (coffey / CS116K4 — SDMC DV6116N, Amlogic S905X5M)",
+      "note": "High-probability candidate (same SDMC OEM + Amlogic S905X5M SoC as jarvis2, Android 14 URO* branch). Click 'Scan Any onn. Compatibility (Read-Only)' to safely probe /dev/tee0 OP-TEE AVB TA and generate a report so its exact OTA hash and unlock binary can be added!",
+      "repo": "https://github.com/firejackson1/onn-14-oneclick-unlock-root/issues"
+    },
+    {
+      "device": "XNA",
+      "name": "2023 onn. Full HD Streaming Stick (XNA / onn_2k_gtv — SDMC DV6101K, Amlogic S805X2)",
+      "note": "High-probability candidate (sister 2023 SDMC Google TV model to YOC on Android 14 URO* branch). Click 'Scan Any onn. Compatibility (Read-Only)' to safely probe /dev/tee0 OP-TEE AVB TA and generate a report!",
+      "repo": "https://github.com/firejackson1/onn-14-oneclick-unlock-root/issues"
+    },
+    {
+      "device": "wayne",
+      "name": "onn. Realtek Streaming Device (wayne — Realtek RTD1325, UKRB branch)",
+      "note": "Uses Realtek RTD1325 silicon rather than Amlogic OP-TEE. Not supported by Amlogic OP-TEE AVB unlock.",
+      "repo": "https://xdaforums.com"
+    },
+    {
+      "device": "dopinder",
+      "name": "2021 onn. Android TV 4K UHD (dopinder / STI6140 — Askey S905Y2)",
+      "note": "Unlocks directly via standard `fastboot flashing unlock` (officially supported by LineageOS); OP-TEE AVB workaround is not needed.",
+      "repo": "https://wiki.lineageos.org/devices/dopinder/"
+    },
+    {
+      "device": "stephen",
+      "name": "2021 onn. FHD Streaming Stick (stephen / DV6073S — Amlogic S805Y)",
+      "note": "Earlier Android TV 2021 generation; uses standard fastboot/aml-upgrade unlock rather than Android 14 OP-TEE AVB.",
+      "repo": "https://xdaforums.com"
     }
   ]
 }

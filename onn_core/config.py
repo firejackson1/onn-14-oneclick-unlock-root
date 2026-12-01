@@ -48,6 +48,12 @@ def load_registry() -> dict:
     return json.loads(PROFILES_PATH.read_text(encoding="utf-8"))
 
 
+def _profile_device_names(prof: dict) -> list[str]:
+    if "device_names" in prof:
+        return list(prof["device_names"])
+    return [prof["device"]]
+
+
 def match_supported_profile(props: dict[str, str], registry: dict | None = None) -> dict | None:
     """Return the exact matching supported profile for `props`, or None if unsupported."""
     reg = registry or load_registry()
@@ -59,14 +65,20 @@ def match_supported_profile(props: dict[str, str], registry: dict | None = None)
     abilist = props.get("ro.product.cpu.abilist", "").split(",")
 
     for prof in reg["supported_profiles"]:
-        if dev != prof["device"] or fp != prof["fingerprint"] or bl != prof["bootloader"]:
+        allowed_devs = _profile_device_names(prof)
+        if dev not in allowed_devs or fp != prof["fingerprint"] or bl != prof["bootloader"]:
             continue
         if slot not in prof["supported_slots"]:
             continue
         if prof["abi"] not in abilist:
             continue
-        if not any(re.fullmatch(pfx + r"[A-Za-z0-9]+", serial) for pfx in prof["serial_prefixes"]):
-            continue
+        prefixes = prof.get("serial_prefixes", [])
+        if prefixes:
+            if not any(re.fullmatch(pfx + r"[A-Za-z0-9]+", serial) for pfx in prefixes):
+                continue
+        else:
+            if not re.fullmatch(r"[A-Za-z0-9]{4,}", serial):
+                continue
         return prof
     return None
 
@@ -75,7 +87,7 @@ def match_external_model(props: dict[str, str], registry: dict | None = None) ->
     reg = registry or load_registry()
     dev = props.get("ro.product.device", "")
     for ext in reg.get("known_external_models", []):
-        if ext["device"] == dev:
+        if ext["device"].lower() == dev.lower():
             return ext
     return None
 
@@ -85,7 +97,7 @@ def diagnose_mismatch(props: dict[str, str], registry: dict | None = None) -> st
     reg = registry or load_registry()
     ext = match_external_model(props, reg)
     if ext:
-        return f"Detected {ext['name']} ({ext['device']}): {ext['note']} ({ext['repo']})"
+        return f"Detected {ext['name']}: {ext['note']} ({ext['repo']})"
 
     dev = props.get("ro.product.device", "<unknown>")
     fp = props.get("ro.build.fingerprint", "<unknown>")
@@ -94,14 +106,16 @@ def diagnose_mismatch(props: dict[str, str], registry: dict | None = None) -> st
     serial = props.get("ro.serialno", "<unknown>")
     serial_pfx = serial[:4] if len(serial) >= 4 else serial
 
-    candidates = [p for p in reg["supported_profiles"] if p["device"] == dev]
+    candidates = [p for p in reg["supported_profiles"] if dev in _profile_device_names(p)]
     if not candidates:
-        supported_names = ", ".join(sorted({p["device"] for p in reg["supported_profiles"]}))
+        supported_names = ", ".join(
+            sorted({d for p in reg["supported_profiles"] for d in _profile_device_names(p)})
+        )
         return (
             f"Unsupported device '{dev}' (fingerprint: {fp}). "
-            f"Pinned unlock+root profiles currently cover: {supported_names}. "
-            "Use 'Scan Compatibility (Read-Only)' to safely test if /dev/tee0 OP-TEE AVB TA "
-            "is reachable on this device and export a report."
+            f"Active profiles cover: {supported_names}. "
+            "Click 'Scan Any onn. Compatibility (Read-Only)' to safely probe /dev/tee0 OP-TEE AVB TA "
+            "on this device and save a shareable report."
         )
 
     reasons: list[str] = []
@@ -113,7 +127,8 @@ def diagnose_mismatch(props: dict[str, str], registry: dict | None = None) -> st
             diffs.append(f"bootloader '{bl}' != '{p['bootloader']}'")
         if slot not in p["supported_slots"]:
             diffs.append(f"slot '{slot}' not in {p['supported_slots']}")
-        if not any(re.fullmatch(pfx + r"[A-Za-z0-9]+", serial) for pfx in p["serial_prefixes"]):
-            diffs.append(f"serial prefix '{serial_pfx}...' not in {p['serial_prefixes']}")
+        prefixes = p.get("serial_prefixes", [])
+        if prefixes and not any(re.fullmatch(pfx + r"[A-Za-z0-9]+", serial) for pfx in prefixes):
+            diffs.append(f"serial prefix '{serial_pfx}...' not in {prefixes}")
         reasons.append(f"[{p['id']}] " + "; ".join(diffs))
     return f"Device '{dev}' matched hardware family, but failed strict profile checks: " + " | ".join(reasons)
