@@ -113,14 +113,14 @@
     },
     {
       "id": "sna-16202347",
-      "name": "2024 onn. 4K Pro V1 (jarvis / SNA — Build 16202347) [EXPERIMENTAL /dev/tee0]",
+      "name": "2024 onn. 4K Pro V1 (jarvis / SNA — Build 16202347) [TESTED]",
       "device_names": ["SNA", "jarvis"],
       "serial_prefixes": [],
       "fingerprint": "onn/jarvis/SNA:14/URO4.260304.092/16202347:user/release-keys",
       "bootloader": "01.01.260304.175641",
       "abi": "armeabi-v7a",
       "supported_slots": ["_a", "_b"],
-      "unverified_slots": ["_a", "_b"],
+      "unverified_slots": [],
       "unlock_binary": "bin/armeabi-v7a/unlock_once_sna",
       "root_partition_base": "boot",
       "ota_url": "https://android.googleapis.com/packages/ota-api/package/c21f38cd1d378de1c1dda549f18f7effae7733f2.zip",
@@ -128,7 +128,7 @@
       "stock_partition_sha256": "8c4b8f5e65fada161cd72450c20cf963c0e1d02aebb96337264e7b7a7ab4f26a",
       "patched_partition_sha256": "89945a17cafdfb9d11b051ddd69c0a68fc7c6fe91b222d439a5036a1d59a50de",
       "foreign_patch_source": false,
-      "foreign_source_warning": "Fresh unlock and root on SNA 16202347 is UNTESTED on hardware. Run 'Scan Any onn. Compatibility' first to verify /dev/tee0 shell access.",
+      "foreign_source_warning": "Community-tested on live hardware. Note: if the device is still locked, run assets/tools/build_unlock_once_sna.sh with Android NDK first; SNA has blank init_boot partitions and patches boot (96 MiB).",
       "usb_cable_note": "USB data cable connected to the 4K Pro USB port.",
       "upstream_repo": "https://github.com/openensemble/onn-4k-pro-unlock-root"
     }

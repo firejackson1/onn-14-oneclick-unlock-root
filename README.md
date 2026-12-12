@@ -1,7 +1,7 @@
 # Walmart `onn.` Android 14 Multi-Device Unlock & Root Wizard (`UNTESTED`)
 
 > [!WARNING]
-> **UNTESTED UNIFIED WRAPPER:** This repository combines the SHA-256-verified native binaries and OTA/Magisk workflows from [`firejackson1/yoc-14-root-unlock`](https://github.com/firejackson1/yoc-14-root-unlock), [`openensemble/onn-4k-pro-2026-unlock-root`](https://github.com/openensemble/onn-4k-pro-2026-unlock-root), and [`openensemble/onn-4k-pro-unlock-root`](https://github.com/openensemble/onn-4k-pro-unlock-root) into a single cross-platform **Desktop GUI (`tkinter`) + Terminal CLI** app for **Linux and Windows**. While the underlying native helpers were verified in their upstream repositories, **this unified wrapper itself has NOT yet been run end-to-end on live hardware.**
+> **PARTIALLY TESTED UNIFIED WRAPPER:** This repository combines the SHA-256-verified native binaries and OTA/Magisk workflows from [`firejackson1/yoc-14-root-unlock`](https://github.com/firejackson1/yoc-14-root-unlock), [`openensemble/onn-4k-pro-2026-unlock-root`](https://github.com/openensemble/onn-4k-pro-2026-unlock-root), and [`openensemble/onn-4k-pro-unlock-root`](https://github.com/openensemble/onn-4k-pro-unlock-root) into a single cross-platform **Desktop GUI (`tkinter`) + Terminal CLI** app for **Linux and Windows**. Community-tested end-to-end on live hardware for **2024 onn. 4K Pro V1 (`SNA` / `16202347`)**; other profiles in this unified wrapper remain unverified end-to-end on hardware.
 
 ---
 
@@ -24,7 +24,7 @@
 | **2026 onn. 4K Pro V2 (US)** | `jarvis2` | `JUSA` | `URO3.260203.035.A1` (`15640252`) | `01.01.260525.135322` | `_a`, `_b` | `init_boot_a` / `_b` (8 MiB) | Bundled `unlock_once_jarvis2` |
 | **2026 onn. 4K Pro V2 (CA / ROW)** | `jarvis2` | `JCA` | `URO3.260203.009.A2` (`15016191`) | `01.01.260304.134947` | `_a`, `_b` | `init_boot_a` / `_b` (8 MiB, US `15640252` patch source) | Bundled `unlock_once_jarvis2` |
 | **2024 onn. 4K Pro V1 (`15051976`)** | `SNA` / `jarvis` | Any | `URO4.260304.011.B1` (`15051976`) | `01.01.260304.175641` | `_a`, `_b` | `boot_a` / `boot_b` (96 MiB) | Experimental `/dev/tee0` (`build_unlock_once_sna.sh` if locked) |
-| **2024 onn. 4K Pro V1 (`16202347`)** | `SNA` / `jarvis` | Any | `URO4.260304.092` (`16202347`) | `01.01.260304.175641` | `_a`, `_b` | `boot_a` / `boot_b` (96 MiB) | Experimental `/dev/tee0` (`build_unlock_once_sna.sh` if locked) |
+| **2024 onn. 4K Pro V1 (`16202347`)** | `SNA` / `jarvis` | Any | `URO4.260304.092` (`16202347`) | `01.01.260304.175641` | `_a`, `_b` | `boot_a` / `boot_b` (96 MiB) | **Tested on hardware** (`build_unlock_once_sna.sh` if locked) |
 
 ### 2. Recognized `onn.` Catalog & Universal `/dev/tee0` Scanner
 
@@ -73,6 +73,7 @@ chmod +x install-linux.sh run.sh
 ## Changelog
 
 ### 2026-12-11
+* **Marked `sna-16202347` (2024 onn. 4K Pro V1, `URO4.260304.092` / `16202347`) as community-tested on live hardware** (`assets/profiles.json`, `README.md`, `tests/test_multi_workflow.py`).
 * **Added `yoc-16202347` profile (`YOC`, `URO4.260304.092` / `16202347`):**
   * Supports both slots (`_a` and `_b`, flagged as untested on hardware) on bootloader `01.01.260306.163417` using the bundled `unlock_once_yoc` binary.
   * Pinned to the verified official Google full OTA (`42c21c8ce5dec9c0b011afe40b810b4e55868d82.zip`) and native 64 MiB stock `boot.img` (`SHA-256: edffdfed7a6c5dc66f472f09a83c6a2e4125d68e24644efdd336c0f23f994c00`).

@@ -142,6 +142,15 @@ class TestMultiDeviceOneClick(unittest.TestCase):
         self.assertEqual(prof["id"], "sna-15051976")
         self.assertEqual(prof["stock_partition_size"], 100663296)
 
+        prof_162 = match_supported_profile(
+            _sna_props(**{"ro.build.fingerprint": "onn/jarvis/SNA:14/URO4.260304.092/16202347:user/release-keys"}),
+            reg,
+        )
+        self.assertIsNotNone(prof_162)
+        self.assertEqual(prof_162["id"], "sna-16202347")
+        self.assertEqual(prof_162["stock_partition_size"], 100663296)
+        self.assertEqual(prof_162["unverified_slots"], [])
+
     def test_recognizes_coffey_xna_wayne_dopinder(self) -> None:
         reg = load_registry()
         for dev in ("coffey", "XNA", "wayne", "dopinder", "stephen"):
