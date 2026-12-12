@@ -28,6 +28,27 @@
       "upstream_repo": "https://github.com/firejackson1/yoc-14-root-unlock"
     },
     {
+      "id": "yoc-16202347",
+      "name": "onn. 4K Streaming Box (YOC, US — Build 16202347)",
+      "device_names": ["YOC"],
+      "serial_prefixes": ["GUSA"],
+      "fingerprint": "onn/onn_4k_gtv/YOC:14/URO4.260304.092/16202347:user/release-keys",
+      "bootloader": "01.01.260306.163417",
+      "abi": "armeabi-v7a",
+      "supported_slots": ["_a", "_b"],
+      "unverified_slots": ["_a", "_b"],
+      "unlock_binary": "bin/armeabi-v7a/unlock_once_yoc",
+      "root_partition_base": "boot",
+      "ota_url": "https://android.googleapis.com/packages/ota-api/package/42c21c8ce5dec9c0b011afe40b810b4e55868d82.zip",
+      "stock_partition_size": 67108864,
+      "stock_partition_sha256": "edffdfed7a6c5dc66f472f09a83c6a2e4125d68e24644efdd336c0f23f994c00",
+      "patched_partition_sha256": null,
+      "foreign_patch_source": false,
+      "foreign_source_warning": "Fresh unlock and root on YOC 16202347 is UNTESTED on hardware (same bootloader 01.01.260306.163417 as YOC 15051976; uses verified native stock boot.img from the official Google 16202347 full OTA). Run 'Scan Any onn. Compatibility' first to verify /dev/tee0 shell access before unlocking.",
+      "usb_cable_note": "Micro-USB OTG/data cable connected between the YOC and this computer.",
+      "upstream_repo": "https://github.com/firejackson1/yoc-14-root-unlock"
+    },
+    {
       "id": "jarvis2-15640252",
       "name": "2026 onn. 4K Pro (jarvis2, US)",
       "device_names": ["jarvis2"],

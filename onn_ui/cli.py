@@ -115,7 +115,7 @@ def run_cli(
     scan_compat: bool = False,
 ) -> int:
     print(_c("33;1", "\n[UNTESTED] Walmart onn. Android 14 Multi-Device Unlock & Root Wizard"))
-    print("Supported profiles: YOC (15051976) · jarvis2 US (15640252) · jarvis2 CA/ROW (15016191)")
+    print("Supported profiles: YOC (15051976, 16202347) · jarvis2 US (15640252) · jarvis2 CA/ROW (15016191)")
     print(
         _c(
             "33",

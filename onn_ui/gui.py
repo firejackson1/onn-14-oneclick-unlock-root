@@ -70,7 +70,7 @@ class OnnMultiGUI:
             self.target_var.set(initial_target)
         self._refresh_devices()
         self._log_ui("NOTE [UNTESTED]: Unified multi-device wrapper has NOT yet been run end-to-end on live hardware.")
-        self._log_ui("Supported auto-detected profiles: YOC (15051976), jarvis2 US (15640252), jarvis2 CA/ROW (15016191).")
+        self._log_ui("Supported auto-detected profiles: YOC (15051976, 16202347), jarvis2 US (15640252), jarvis2 CA/ROW (15016191).")
 
     def _build_ui(self) -> None:
         style = ttk.Style(self.root)
@@ -247,7 +247,7 @@ class OnnMultiGUI:
 
         tk.Label(
             left,
-            text="Supported Models:\n• YOC (onn. 4K Box, 15051976)\n• jarvis2 US (2026 4K Pro, 15640252)\n• jarvis2 ROW (2026 4K Pro, 15016191)\n• Scan button tests /dev/tee0 on any box.",
+            text="Supported Models:\n• YOC (onn. 4K Box, 15051976 / 16202347)\n• jarvis2 US (2026 4K Pro, 15640252)\n• jarvis2 ROW (2026 4K Pro, 15016191)\n• Scan button tests /dev/tee0 on any box.",
             fg=MUTED,
             bg=CARD,
             font=("Sans", 8),

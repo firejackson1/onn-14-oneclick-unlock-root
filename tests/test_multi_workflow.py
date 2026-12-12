@@ -93,6 +93,32 @@ class TestMultiDeviceOneClick(unittest.TestCase):
         self.assertEqual(prof["root_partition_base"], "boot")
         self.assertIsNone(match_supported_profile(_yoc_props(**{"ro.boot.slot_suffix": "_b"}), reg))
 
+    def test_matches_yoc_16202347_profile(self) -> None:
+        reg = load_registry()
+        fp_16202347 = "onn/onn_4k_gtv/YOC:14/URO4.260304.092/16202347:user/release-keys"
+        for slot in ("_a", "_b"):
+            prof = match_supported_profile(
+                _yoc_props(**{"ro.build.fingerprint": fp_16202347, "ro.boot.slot_suffix": slot}),
+                reg,
+            )
+            self.assertIsNotNone(prof)
+            self.assertEqual(prof["id"], "yoc-16202347")
+            self.assertEqual(prof["root_partition_base"], "boot")
+            self.assertEqual(prof["stock_partition_size"], 67108864)
+            self.assertEqual(
+                prof["stock_partition_sha256"],
+                "edffdfed7a6c5dc66f472f09a83c6a2e4125d68e24644efdd336c0f23f994c00",
+            )
+            self.assertEqual(prof["unlock_binary"], "bin/armeabi-v7a/unlock_once_yoc")
+            self.assertFalse(prof["foreign_patch_source"])
+            self.assertIn(slot, prof["unverified_slots"])
+        self.assertIsNone(
+            match_supported_profile(
+                _yoc_props(**{"ro.build.fingerprint": fp_16202347, "ro.serialno": "JUSA1234567890"}),
+                reg,
+            )
+        )
+
     def test_matches_jarvis2_us_both_slots(self) -> None:
         reg = load_registry()
         for slot in ("_a", "_b"):

@@ -2,7 +2,7 @@
 """Walmart onn. Android 14 Multi-Device One-Click Unlock & Root Wizard [UNTESTED].
 
 Supports:
-  - onn. 4K Streaming Box (YOC, US — Android 14 / 15051976, slot _a)
+  - onn. 4K Streaming Box (YOC, US — Android 14 / 15051976 slot _a, 16202347 slots _a & _b)
   - 2026 onn. 4K Pro (jarvis2, US — Android 14 / 15640252, slots _a & _b)
   - 2026 onn. 4K Pro (jarvis2, Canada/ROW — Android 14 / 15016191, slots _a & _b)
   - Read-only /dev/tee0 OP-TEE AVB compatibility scanner for any other onn. model

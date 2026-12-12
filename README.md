@@ -19,7 +19,8 @@
 
 | Model | Codename | Serial | Android 14 Build | Bootloader | Slots | Flash Target | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **2023 onn. 4K Streaming Box (US)** | `YOC` | `GUSA` | `URO4.260304.011.B1` (`15051976`) | `01.01.260306.163417` | `_a` | `boot_a` (64 MiB) | Bundled `unlock_once_yoc` |
+| **2023 onn. 4K Streaming Box (US, `15051976`)** | `YOC` | `GUSA` | `URO4.260304.011.B1` (`15051976`) | `01.01.260306.163417` | `_a` | `boot_a` (64 MiB) | Bundled `unlock_once_yoc` |
+| **2023 onn. 4K Streaming Box (US, `16202347`)** | `YOC` | `GUSA` | `URO4.260304.092` (`16202347`) | `01.01.260306.163417` | `_a`, `_b` | `boot_a` / `boot_b` (64 MiB) | Bundled `unlock_once_yoc` *(untested on hardware)* |
 | **2026 onn. 4K Pro V2 (US)** | `jarvis2` | `JUSA` | `URO3.260203.035.A1` (`15640252`) | `01.01.260525.135322` | `_a`, `_b` | `init_boot_a` / `_b` (8 MiB) | Bundled `unlock_once_jarvis2` |
 | **2026 onn. 4K Pro V2 (CA / ROW)** | `jarvis2` | `JCA` | `URO3.260203.009.A2` (`15016191`) | `01.01.260304.134947` | `_a`, `_b` | `init_boot_a` / `_b` (8 MiB, US `15640252` patch source) | Bundled `unlock_once_jarvis2` |
 | **2024 onn. 4K Pro V1 (`15051976`)** | `SNA` / `jarvis` | Any | `URO4.260304.011.B1` (`15051976`) | `01.01.260304.175641` | `_a`, `_b` | `boot_a` / `boot_b` (96 MiB) | Experimental `/dev/tee0` (`build_unlock_once_sna.sh` if locked) |
@@ -66,3 +67,16 @@ chmod +x install-linux.sh run.sh
 ./run.sh --list-profiles  # Print all profiles in assets/profiles.json
 ./run.sh --verify-files   # Offline SHA-256 verification of bundled native files
 ```
+
+---
+
+## Changelog
+
+### 2026-12-11
+* **Added `yoc-16202347` profile (`YOC`, `URO4.260304.092` / `16202347`):**
+  * Supports both slots (`_a` and `_b`, flagged as untested on hardware) on bootloader `01.01.260306.163417` using the bundled `unlock_once_yoc` binary.
+  * Pinned to the verified official Google full OTA (`42c21c8ce5dec9c0b011afe40b810b4e55868d82.zip`) and native 64 MiB stock `boot.img` (`SHA-256: edffdfed7a6c5dc66f472f09a83c6a2e4125d68e24644efdd336c0f23f994c00`).
+  * Updated CLI/GUI supported-profile displays and unit tests (`tests/test_multi_workflow.py`).
+
+### 2026-12-01
+* **Added experimental 2024 `SNA` / `jarvis` profiles (`15051976` and `16202347`), full `onn.` recognized-device catalog, and Windows GUI launcher (`run-windows.bat`).**
