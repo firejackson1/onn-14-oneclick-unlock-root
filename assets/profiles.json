@@ -168,7 +168,8 @@
   "temp_root_profiles": [
     {
       "id": "coffey-uro4-14",
-      "name": "2025 onn. 4K Plus (coffey — GhostLock Temporary Root)",
+      "name": "2025 onn. 4K Plus (coffey — GhostLock Temporary Root) [UNTESTED]",
+      "tested": false,
       "device_names": ["coffey"],
       "abi": "arm64-v8a",
       "expected_build_id": "URO4.260304.011.B1",

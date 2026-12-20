@@ -30,8 +30,8 @@
 
 Plugging in **any** other `onn.` model identifies it by name and guides you accordingly:
 
-* **`coffey` (2025 onn. 4K Plus — SDMC `DV6116N`, Amlogic S905X5M):**
-  * **Temporary Local Root (Auto-Detected / `--ghostlock-coffey`):** Integrates [`chaitan3/ghostlock-coffey`](https://github.com/chaitan3/ghostlock-coffey) (CVE-2026-43499) with a bundled, SHA-256-verified `aarch64` binary (`assets/bin/arm64-v8a/ghostlock`) for build `URO4.260304.011.B1` (kernel `5.15.196-android14-11-g3d26c188ef7e-ab14657224`) on a **locked bootloader**. Grants temporary `uid=0` + permissive SELinux (does not unlock bootloader or flash Magisk). Automatically detected by **Start One-Click Unlock & Root** and **Check Supported Device**, or run directly via `--ghostlock-coffey`.
+* **`coffey` (2025 onn. 4K Plus — SDMC `DV6116N`, Amlogic S905X5M) `[UNTESTED]`:**
+  * **Temporary Local Root (Auto-Detected / `--ghostlock-coffey`) — *Untested in this wrapper*:** Integrates [`chaitan3/ghostlock-coffey`](https://github.com/chaitan3/ghostlock-coffey) (CVE-2026-43499) with a bundled, SHA-256-verified `aarch64` binary (`assets/bin/arm64-v8a/ghostlock`) for build `URO4.260304.011.B1` (kernel `5.15.196-android14-11-g3d26c188ef7e-ab14657224`) on a **locked bootloader**. Grants temporary `uid=0` + permissive SELinux (does not unlock bootloader or flash Magisk). Automatically detected by **Start One-Click Unlock & Root** and **Check Supported Device**, or run directly via `--ghostlock-coffey`.
   * **OP-TEE AVB Probe (`--scan-compat`):** Permanent `/dev/tee0` bootloader unlock remains unverified — run **`Scan Any onn. Compatibility (Read-Only)`** (`--scan-compat`) to safely probe `/dev/tee0`.
 * **`XNA` (`onn_2k_gtv` — 2023 onn. FHD Stick, SDMC `DV6101K`, Amlogic S805X2):** High-probability OP-TEE AVB candidate — run **`Scan Any onn. Compatibility (Read-Only)`** (`--scan-compat`).
 * **`wayne` (Realtek RTD1325, `UKRB` branch):** Flagged as Realtek silicon (not Amlogic OP-TEE).
@@ -88,7 +88,7 @@ chmod +x install-linux.sh run.sh
 ## Changelog
 
 ### 2026-12-20
-* **Integrated `ghostlock-coffey` (`coffey` / 2025 onn. 4K Plus) temporary local root (`CVE-2026-43499`):**
+* **Integrated `ghostlock-coffey` (`coffey` / 2025 onn. 4K Plus) temporary local root (`CVE-2026-43499`) `[UNTESTED]`:**
   * Vendored [`chaitan3/ghostlock-coffey`](https://github.com/chaitan3/ghostlock-coffey) source under `assets/native/ghostlock-coffey/`, added `assets/tools/build_ghostlock_coffey.sh` and GitHub Actions CI build (`.github/workflows/build-ghostlock.yml`), and bundled the SHA-256-verified `aarch64` binary (`assets/bin/arm64-v8a/ghostlock`).
   * Added `coffey-uro4-14` (`temp_root_profiles` in `assets/profiles.json`) with strict build (`URO4.260304.011.B1`) and kernel (`5.15.196-android14-11-g3d26c188ef7e-ab14657224`) validation in `onn_core/ghostlock_engine.py`.
   * Auto-routed `coffey` in `OnnMultiWorkflow.probe_device()` and `OnnMultiWorkflow.run_full_workflow()`, plus added `--ghostlock-coffey` CLI flags and a **GhostLock Temp Root (coffey)** GUI button.

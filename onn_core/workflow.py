@@ -181,7 +181,7 @@ class OnnMultiWorkflow:
                     recommended_stage="ghostlock",
                     summary=(
                         f"Matched {c_prof['name']} on build {c_props.get('ro.build.id', '')}. "
-                        "Ready for GhostLock temporary root (CVE-2026-43499)."
+                        "Ready for GhostLock temporary root (CVE-2026-43499, untested in this wrapper)."
                     ),
                 )
 
