@@ -59,6 +59,36 @@ def main(argv: list[str] | None = None) -> int:
         default=6,
         help="GhostLock reclaim attempts per round (1-6, default: 6)",
     )
+    parser.add_argument(
+        "--jarvis2-app-unlock",
+        action="store_true",
+        help="Use tlsnine/ONN-4K-Pro-Simple app-only unlock on jarvis2 build 15016191",
+    )
+    parser.add_argument(
+        "--magisk-31",
+        action="store_true",
+        help="Use bundled Magisk v31.1 instead of Magisk v30.7",
+    )
+    parser.add_argument(
+        "--use-prebuilt-boot",
+        action="store_true",
+        help="Use bundled pre-patched Magisk v31.1 init_boot on jarvis2 build 15016191",
+    )
+    parser.add_argument(
+        "--launcher",
+        action="store_true",
+        help="Install latest Sva Launcher (clay-36/Sva-launcher) and set as Home",
+    )
+    parser.add_argument(
+        "--disable-stock-launcher",
+        action="store_true",
+        help="With --launcher: also disable the stock Google TV launcher",
+    )
+    parser.add_argument(
+        "--launcher-restore",
+        action="store_true",
+        help="Re-enable the stock Google TV launcher and set it as Home",
+    )
     parser.add_argument("--list-profiles", action="store_true", help="List supported pinned device profiles and exit")
     parser.add_argument("--verify-files", action="store_true", help="Verify packaged binary hashes offline and exit")
     args = parser.parse_args(argv)
@@ -84,7 +114,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    if args.cli or args.check_only or args.scan_compat or args.ghostlock_coffey or not _can_launch_gui():
+    if (
+        args.cli
+        or args.check_only
+        or args.scan_compat
+        or args.ghostlock_coffey
+        or args.launcher
+        or args.launcher_restore
+        or not _can_launch_gui()
+    ):
         from onn_ui.cli import run_cli
         return run_cli(
             target=args.target,
@@ -95,6 +133,12 @@ def main(argv: list[str] | None = None) -> int:
             ghostlock_coffey=args.ghostlock_coffey,
             ghostlock_mode=args.ghostlock_mode,
             ghostlock_attempts=args.ghostlock_attempts,
+            app_unlock=args.jarvis2_app_unlock,
+            magisk_version="31.1" if args.magisk_31 else "30.7",
+            use_prebuilt_boot=args.use_prebuilt_boot,
+            launcher=args.launcher,
+            disable_stock_launcher=args.disable_stock_launcher,
+            launcher_restore=args.launcher_restore,
         )
 
     from onn_ui.gui import run_gui

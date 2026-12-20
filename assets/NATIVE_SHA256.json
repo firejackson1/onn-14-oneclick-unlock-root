@@ -1,5 +1,9 @@
 {
   "bin/arm64-v8a/ghostlock": "37a72ada6bc3943170ddd19500651cc059eafd8815fcdd79e0febad5c2570010",
+  "external/Magisk-v31.1.apk": "89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7",
+  "external/new-boot-31.1.img": "b36b76411ed68ac8b5b5484c752498648721ebbb2e302dfe47add5681b0a91fb",
+  "external/ssmpoc-tee-sdk34.apk": "1a1f9b4652ab9d6293f2f35f7bc77480fc7d4b080c2b93cca9a5634067f4c0c1",
+  "external/ssmpoc-teewrite-sdk34.apk": "dd290183bbde69291cd5c11e54397d711437a472c22e56d65e65e5dcaf0d88f3",
   "bin/armeabi-v7a/read_state": "03d2c353a7b748767b280370ff656fd8cb10040c812bc42d99756b9efa788460",
   "bin/armeabi-v7a/unlock_once_jarvis2": "0884ea3c47f77eb5e1d522673ce6cd26e5c34b1f72b961a2954cd709e1f1f8af",
   "bin/armeabi-v7a/unlock_once_yoc": "dbd1db403e427c8c02205395ca81bf07ca17e266373578f18ebeb4d0b0ba5ef7",

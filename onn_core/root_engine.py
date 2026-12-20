@@ -164,9 +164,22 @@ def ensure_stock_partition_image(session: Session, profile: dict, cache_dir: Pat
 
 
 def ensure_magisk_apk(session: Session, magisk_cfg: dict, cache_dir: Path) -> Path:
+    expected_hash = magisk_cfg["apk_sha256"]
+    if magisk_cfg.get("apk_path"):
+        from .config import ASSETS_DIR
+
+        bundled = ASSETS_DIR / magisk_cfg["apk_path"]
+        require(bundled.is_file(), f"Missing bundled Magisk APK: {bundled}")
+        actual = sha256_file(bundled)
+        require(
+            actual == expected_hash,
+            f"Bundled Magisk APK SHA-256 mismatch: expected {expected_hash}, got {actual}",
+        )
+        session.log(f"Using bundled verified Magisk v{magisk_cfg['version']} APK.")
+        return bundled
+
     cache_dir.mkdir(parents=True, exist_ok=True)
     apk_path = cache_dir / f"Magisk-v{magisk_cfg['version']}.apk"
-    expected_hash = magisk_cfg["apk_sha256"]
 
     if apk_path.is_file():
         if sha256_file(apk_path) == expected_hash:

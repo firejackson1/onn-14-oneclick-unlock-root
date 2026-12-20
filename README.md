@@ -62,13 +62,18 @@ chmod +x install-linux.sh run.sh
 ## CLI Reference
 
 ```bash
-./run.sh                    # Launch graphical Tkinter desktop UI
-./run.sh --cli              # Force interactive terminal wizard
-./run.sh --check-only       # Read-only status probe of a supported profile
-./run.sh --scan-compat      # 100% read-only /dev/tee0 OP-TEE AVB scan on ANY device
-./run.sh --ghostlock-coffey # Run GhostLock temporary root on coffey (interactive shell)
-./run.sh --list-profiles    # Print all profiles in assets/profiles.json
-./run.sh --verify-files     # Offline SHA-256 verification of bundled native files
+./run.sh                         # Launch graphical Tkinter desktop UI
+./run.sh --cli                   # Force interactive terminal wizard
+./run.sh --check-only            # Read-only status probe of a supported profile
+./run.sh --scan-compat           # 100% read-only /dev/tee0 OP-TEE AVB scan on ANY device
+./run.sh --ghostlock-coffey      # Run GhostLock temporary root on coffey (interactive shell)
+./run.sh --jarvis2-app-unlock    # Use app-only ISystemControl unlock on jarvis2 15016191
+./run.sh --magisk-31             # Use bundled Magisk v31.1 instead of v30.7
+./run.sh --use-prebuilt-boot     # Use bundled pre-patched Magisk v31.1 init_boot (15016191)
+./run.sh --launcher              # Install latest Sva Launcher & set as Home
+./run.sh --launcher-restore      # Re-enable stock Google TV launcher & set as Home
+./run.sh --list-profiles         # Print all profiles in assets/profiles.json
+./run.sh --verify-files          # Offline SHA-256 verification of bundled native files
 ```
 
 ---
@@ -81,13 +86,18 @@ chmod +x install-linux.sh run.sh
 * **[`firejackson1/yoc-14-root-unlock`](https://github.com/firejackson1/yoc-14-root-unlock)** — `YOC` Android 14 OP-TEE AVB unlock & Magisk root workflow and native binaries.
 * **[`openensemble/onn-4k-pro-2026-unlock-root`](https://github.com/openensemble/onn-4k-pro-2026-unlock-root)** — 2026 onn. 4K Pro (`jarvis2`) OP-TEE AVB unlock & Magisk root workflow and native binaries.
 * **[`openensemble/onn-4k-pro-unlock-root`](https://github.com/openensemble/onn-4k-pro-unlock-root)** — 2024 onn. 4K Pro V1 (`SNA` / `jarvis`) unlock & Magisk root workflow.
-* **[`topjohnwu/Magisk`](https://github.com/topjohnwu/Magisk)** — Magisk v30.7 boot/init_boot patching and `su`.
+* **[`tlsnine/ONN-4K-Pro-Simple`](https://github.com/tlsnine/ONN-4K-Pro-Simple)** — `jarvis2` (`15016191`) app-only `ISystemControl` ROP -> `/dev/tee0` unlock (`ssmpoc-teewrite-sdk34.apk` / `ssmpoc-tee-sdk34.apk`), bundled Magisk v31.1 & prebuilt `new-boot-31.1.img`, and Sva Launcher automation.
+* **[`clay-36/Sva-launcher`](https://github.com/clay-36/Sva-launcher)** — open-source Android TV launcher installed by `--launcher`.
+* **[`topjohnwu/Magisk`](https://github.com/topjohnwu/Magisk)** — Magisk v30.7 / v31.1 boot/init_boot patching and `su`.
 
 ---
 
 ## Changelog
 
 ### 2026-12-20
+* **Added optional `tlsnine/ONN-4K-Pro-Simple` features (with full credit):**
+  * Bundled `ssmpoc-teewrite-sdk34.apk`, `ssmpoc-tee-sdk34.apk`, `Magisk-v31.1.apk`, and `new-boot-31.1.img` under `assets/external/` with SHA-256 verification in `assets/NATIVE_SHA256.json`.
+  * Added `--jarvis2-app-unlock`, `--magisk-31`, `--use-prebuilt-boot`, `--launcher`, `--disable-stock-launcher`, and `--launcher-restore` CLI flags and matching GUI controls (`onn_core/extras_engine.py`, `onn_core/workflow.py`, `onn_ui/gui.py`).
 * **Integrated `ghostlock-coffey` (`coffey` / 2025 onn. 4K Plus) temporary local root (`CVE-2026-43499`) `[UNTESTED]`:**
   * Vendored [`chaitan3/ghostlock-coffey`](https://github.com/chaitan3/ghostlock-coffey) source under `assets/native/ghostlock-coffey/`, added `assets/tools/build_ghostlock_coffey.sh` and GitHub Actions CI build (`.github/workflows/build-ghostlock.yml`), and bundled the SHA-256-verified `aarch64` binary (`assets/bin/arm64-v8a/ghostlock`).
   * Added `coffey-uro4-14` (`temp_root_profiles` in `assets/profiles.json`) with strict build (`URO4.260304.011.B1`) and kernel (`5.15.196-android14-11-g3d26c188ef7e-ab14657224`) validation in `onn_core/ghostlock_engine.py`.

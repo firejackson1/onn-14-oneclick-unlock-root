@@ -116,6 +116,12 @@ def run_cli(
     ghostlock_coffey: bool = False,
     ghostlock_mode: str = "cred",
     ghostlock_attempts: int = 6,
+    app_unlock: bool = False,
+    magisk_version: str = "30.7",
+    use_prebuilt_boot: bool = False,
+    launcher: bool = False,
+    disable_stock_launcher: bool = False,
+    launcher_restore: bool = False,
 ) -> int:
     print(_c("33;1", "\n[UNTESTED] Walmart onn. Android 14 Multi-Device Unlock & Root Wizard"))
     print("Supported profiles: YOC (15051976, 16202347) · jarvis2 US (15640252) · jarvis2 CA/ROW (15016191)")
@@ -178,7 +184,24 @@ def run_cli(
             print(f"  Next step:           {probe.summary}\n")
             return 0
 
-        wf.run_full_workflow(resolved)
+        if launcher:
+            res = wf.install_launcher(resolved, disable_stock=disable_stock_launcher)
+            print("\n" + _c("32;1", "Sva Launcher Installed"))
+            print(json.dumps(res, indent=2))
+            return 0
+
+        if launcher_restore:
+            res = wf.restore_launcher(resolved)
+            print("\n" + _c("32;1", "Stock Launcher Restored"))
+            print(json.dumps(res, indent=2))
+            return 0
+
+        wf.run_full_workflow(
+            resolved,
+            app_unlock=app_unlock,
+            magisk_version=magisk_version,
+            use_prebuilt_boot=use_prebuilt_boot,
+        )
         print("\n" + _c("32;1", "SUCCESS: Device is unlocked and Magisk root is verified!"))
         return 0
     except StopError as err:

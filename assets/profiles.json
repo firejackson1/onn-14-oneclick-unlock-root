@@ -5,6 +5,12 @@
     "apk_url": "https://github.com/topjohnwu/Magisk/releases/download/v30.7/Magisk-v30.7.apk",
     "apk_sha256": "e0d32d2123532860f97123d927b1bb86c4e08e6fd8a48bfc6b5bee0afae9ebd5"
   },
+  "magisk_31": {
+    "version": "31.1",
+    "package": "com.topjohnwu.magisk",
+    "apk_path": "external/Magisk-v31.1.apk",
+    "apk_sha256": "89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7"
+  },
   "supported_profiles": [
     {
       "id": "yoc-15051976",
@@ -88,6 +94,10 @@
       "foreign_patch_source": true,
       "foreign_source_warning": "Canada/ROW build 15016191 patches the approved US 15640252 init_boot image (reported working on slot _a in upstream PR #4). No original Canadian factory init_boot backup exists on an unrooted box.",
       "usb_cable_note": "USB data cable to the 4K Pro USB port (for cable-free network DSU rooting, use openensemble/onn-4k-pro-2026-unlock-root).",
+      "app_unlock_teewrite_apk": "external/ssmpoc-teewrite-sdk34.apk",
+      "app_unlock_tee_apk": "external/ssmpoc-tee-sdk34.apk",
+      "prebuilt_boot_31_1": "external/new-boot-31.1.img",
+      "prebuilt_boot_31_1_sha256": "b36b76411ed68ac8b5b5484c752498648721ebbb2e302dfe47add5681b0a91fb",
       "upstream_repo": "https://github.com/openensemble/onn-4k-pro-2026-unlock-root"
     },
     {

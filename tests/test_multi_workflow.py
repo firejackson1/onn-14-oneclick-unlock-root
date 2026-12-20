@@ -86,8 +86,12 @@ def _sna_props(**overrides: str) -> dict[str, str]:
 class TestMultiDeviceOneClick(unittest.TestCase):
     def test_all_packaged_files_match_sha256_manifest(self) -> None:
         verified = verify_packaged_files()
-        self.assertEqual(len(verified), 9)
+        self.assertEqual(len(verified), 13)
         self.assertIn("bin/arm64-v8a/ghostlock", verified)
+        self.assertIn("external/Magisk-v31.1.apk", verified)
+        self.assertIn("external/new-boot-31.1.img", verified)
+        self.assertIn("external/ssmpoc-tee-sdk34.apk", verified)
+        self.assertIn("external/ssmpoc-teewrite-sdk34.apk", verified)
         self.assertIn("bin/armeabi-v7a/read_state", verified)
         self.assertIn("bin/armeabi-v7a/unlock_once_yoc", verified)
         self.assertIn("bin/armeabi-v7a/unlock_once_jarvis2", verified)

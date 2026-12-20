@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from .config import (
+    ASSETS_DIR,
     CACHE_DIR,
     UNLOCKED_BOOT_PROPS,
     WORK_DIR,
@@ -13,8 +14,14 @@ from .config import (
     match_supported_profile,
     match_temp_root_profile,
 )
+from .extras_engine import (
+    install_sva_launcher,
+    restore_stock_launcher,
+    unlock_jarvis2_via_app,
+)
 from .ghostlock_engine import run_ghostlock_on_device, validate_coffey_device
 from .root_engine import (
+    ensure_magisk_apk,
     ensure_stock_partition_image,
     flash_partition_via_fastbootd,
     grant_shell_superuser,
@@ -33,6 +40,7 @@ from .transport import (
     find_tool,
     list_adb_devices,
     require,
+    sha256_file,
 )
 from .unlock_engine import (
     identify_supported_device,
@@ -149,6 +157,20 @@ class OnnMultiWorkflow:
             wait_reconnect=_wait_reconnect,
             registry=self.registry,
         )
+
+    def install_launcher(self, target: str, disable_stock: bool = False) -> dict:
+        """Download, install, and set Sva Launcher as Home (optionally disabling stock)."""
+        require(bool(self.adb_path), "adb not found in PATH.")
+        session = Session(WORK_DIR, "sva-launcher", logger=self.cb.log)
+        device = AdbDevice(session, target, self.adb_path)
+        return install_sva_launcher(device, disable_stock=disable_stock, on_log=self.cb.log)
+
+    def restore_launcher(self, target: str) -> dict:
+        """Re-enable the stock Google TV launcher and set it as Home."""
+        require(bool(self.adb_path), "adb not found in PATH.")
+        session = Session(WORK_DIR, "restore-launcher", logger=self.cb.log)
+        device = AdbDevice(session, target, self.adb_path)
+        return restore_stock_launcher(device, on_log=self.cb.log)
 
     def probe_device(self, target: str) -> DeviceProbe:
         """Read-only probe of a supported onn. model (`YOC`, `jarvis2`, `SNA`, `coffey`)."""
@@ -283,7 +305,13 @@ class OnnMultiWorkflow:
             time.sleep(3.0)
         raise StopError("Timed out waiting for device to reconnect over ADB.")
 
-    def run_full_workflow(self, initial_target: str) -> dict:
+    def run_full_workflow(
+        self,
+        initial_target: str,
+        app_unlock: bool = False,
+        magisk_version: str = "30.7",
+        use_prebuilt_boot: bool = False,
+    ) -> dict:
         session = Session(WORK_DIR, "oneclick", logger=self.cb.log)
         self.cb.log(f"Session receipts directory: {session.path}")
 
@@ -376,8 +404,16 @@ class OnnMultiWorkflow:
             )
             require(accepted, "User declined unlock confirmation; stopping.")
             self.cb.set_stage("unlock", "running")
-            unlock_res = unlock_avb_once(device, accepted_data_loss=True, registry=self.registry)
-            self.cb.log(f"AVB unlock completed (write_invocations={unlock_res['write_invocations']}).")
+            if app_unlock and prof.get("app_unlock_teewrite_apk"):
+                unlock_res = unlock_jarvis2_via_app(device, prof, on_log=self.cb.log)
+                self.cb.log(f"App-based AVB unlock completed ({unlock_res['stage5']}).")
+            else:
+                if app_unlock and not prof.get("app_unlock_teewrite_apk"):
+                    self.cb.log(
+                        f"Note: --jarvis2-app-unlock is only for jarvis2 15016191; using standard OP-TEE unlock for {prof['id']}."
+                    )
+                unlock_res = unlock_avb_once(device, accepted_data_loss=True, registry=self.registry)
+                self.cb.log(f"AVB unlock completed (write_invocations={unlock_res['write_invocations']}).")
             self.cb.set_stage("unlock", "done")
             need_reset = True
         else:
@@ -416,19 +452,43 @@ class OnnMultiWorkflow:
             self.cb.log("Verified unlocked-orange boot state on current boot.")
             self.cb.set_stage("factory_reset", "skipped")
 
-        # Stage 5: Fetch & Verify Stock Partition Image
-        self.cb.set_stage("stock_img", "running")
-        self._check_cancel()
-        stock_img = ensure_stock_partition_image(session, prof, CACHE_DIR)
-        self.cb.set_stage("stock_img", "done")
-
-        # Stage 6: Install Magisk & Patch Partition
-        self.cb.set_stage("patch_img", "running")
-        self._check_cancel()
-        patched_img, patched_sha = install_magisk_and_patch_partition(
-            device, prof, self.registry["magisk"], stock_img, CACHE_DIR
+        magisk_cfg = (
+            self.registry["magisk_31"]
+            if magisk_version == "31.1" and "magisk_31" in self.registry
+            else self.registry["magisk"]
         )
-        self.cb.set_stage("patch_img", "done")
+
+        # Stage 5 & 6: Fetch/Verify Stock Image + Magisk Patch (or Prebuilt 31.1 for jarvis2 15016191)
+        if use_prebuilt_boot and prof.get("prebuilt_boot_31_1"):
+            self.cb.set_stage("stock_img", "skipped")
+            self.cb.set_stage("patch_img", "running")
+            self._check_cancel()
+            prebuilt_path = ASSETS_DIR / prof["prebuilt_boot_31_1"]
+            expected_prebuilt = prof["prebuilt_boot_31_1_sha256"]
+            require(prebuilt_path.is_file(), f"Missing prebuilt boot image: {prebuilt_path}")
+            actual_prebuilt = sha256_file(prebuilt_path)
+            require(
+                actual_prebuilt == expected_prebuilt,
+                f"Prebuilt boot SHA-256 mismatch: expected {expected_prebuilt}, got {actual_prebuilt}",
+            )
+            magisk_cfg = self.registry.get("magisk_31", magisk_cfg)
+            magisk_apk = ensure_magisk_apk(session, magisk_cfg, CACHE_DIR)
+            device.call("install-magisk-31", "install", "-r", str(magisk_apk), timeout=60)
+            patched_img, patched_sha = prebuilt_path, actual_prebuilt
+            self.cb.log(f"Using verified prebuilt Magisk v31.1 image ({patched_sha[:16]}...).")
+            self.cb.set_stage("patch_img", "done")
+        else:
+            self.cb.set_stage("stock_img", "running")
+            self._check_cancel()
+            stock_img = ensure_stock_partition_image(session, prof, CACHE_DIR)
+            self.cb.set_stage("stock_img", "done")
+
+            self.cb.set_stage("patch_img", "running")
+            self._check_cancel()
+            patched_img, patched_sha = install_magisk_and_patch_partition(
+                device, prof, magisk_cfg, stock_img, CACHE_DIR
+            )
+            self.cb.set_stage("patch_img", "done")
 
         # Stage 7: Flash Active Slot via USB Fastbootd
         skip_flash = False
@@ -472,7 +532,7 @@ class OnnMultiWorkflow:
         # Stage 8: Magisk Setup, Shell Grant & Verification
         self.cb.set_stage("finish_root", "running")
         self._check_cancel()
-        magisk_pkg = self.registry["magisk"]["package"]
+        magisk_pkg = magisk_cfg["package"]
 
         su_mounted = (
             "YES"
