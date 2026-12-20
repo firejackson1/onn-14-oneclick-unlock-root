@@ -222,7 +222,9 @@ class TestMultiDeviceOneClick(unittest.TestCase):
         self.assertTrue(parsed["succeeded"])
         self.assertTrue(parsed["selinux_permissive"])
 
-        if not (APP_ROOT / prof["binary"]).is_file():
+        if (APP_ROOT / "assets" / prof["binary"]).is_file():
+            self.assertTrue(resolve_ghostlock_binary(prof).is_file())
+        else:
             with self.assertRaises(StopError):
                 resolve_ghostlock_binary(prof)
 
