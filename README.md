@@ -67,6 +67,8 @@ chmod +x install-linux.sh run.sh
 ./run.sh --check-only            # Read-only status probe of a supported profile
 ./run.sh --scan-compat           # 100% read-only /dev/tee0 OP-TEE AVB scan on ANY device
 ./run.sh --ghostlock-coffey      # Run GhostLock temporary root on coffey (interactive shell)
+./run.sh --coffey-report         # Save serial-redacted coffey compatibility report to work/
+./run.sh --coffey-report --coffey-selftest  # Also run non-destructive ghostlock --selftest
 ./run.sh --jarvis2-app-unlock    # Use app-only ISystemControl unlock on jarvis2 15016191
 ./run.sh --magisk-31             # Use bundled Magisk v31.1 instead of v30.7
 ./run.sh --use-prebuilt-boot     # Use bundled pre-patched Magisk v31.1 init_boot (15016191)

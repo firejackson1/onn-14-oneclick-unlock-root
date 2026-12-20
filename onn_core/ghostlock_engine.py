@@ -12,7 +12,8 @@ from .config import (
     load_registry,
     match_temp_root_profile,
 )
-from .transport import AdbDevice, StopError, require
+from .transport import AdbDevice, StopError, require, save_json, utc_now
+from .unlock_engine import scan_any_device_compatibility
 
 VALID_GHOSTLOCK_MODES = ("cred", "cred-only", "selftest")
 REMOTE_GHOSTLOCK_PATH = "/data/local/tmp/ghostlock"
@@ -162,3 +163,75 @@ def run_ghostlock_on_device(
         f"GhostLock did not succeed after {max_retries} rounds. "
         "Re-run after the device settles on ADB."
     )
+
+
+def generate_coffey_report(
+    device: AdbDevice,
+    run_selftest: bool = False,
+    on_log: Callable[[str], None] | None = None,
+    registry: dict | None = None,
+) -> dict:
+    """Run a serial-redacted compatibility & GhostLock readiness report for coffey."""
+    log = on_log or (lambda _msg: None)
+    reg = registry or load_registry()
+    compat = scan_any_device_compatibility(device, registry=reg)
+
+    uname_r = device.shell_raw("coffey-uname-r", "uname -r", check=False).get("stdout", "").strip()
+    uname_m = device.shell_raw("coffey-uname-m", "uname -m", check=False).get("stdout", "").strip()
+    selinux_mode = device.shell_raw("coffey-getenforce", "getenforce 2>/dev/null || true", check=False).get("stdout", "").strip()
+    perf_paranoid = device.shell_raw(
+        "coffey-perf-paranoid",
+        "cat /proc/sys/kernel/perf_event_paranoid 2>/dev/null || true",
+        check=False,
+    ).get("stdout", "").strip()
+
+    props = device.getprops("coffey-report-props")
+    prof = match_temp_root_profile(props, reg)
+    warnings: list[str] = []
+    if prof is not None:
+        _, _, warnings = validate_coffey_device(device, registry=reg, strict_version=False)
+
+    selftest_result: dict = {"attempted": False}
+    if run_selftest and prof is not None and uname_m == "aarch64":
+        try:
+            log("Running non-destructive GhostLock --selftest...")
+            bin_path = resolve_ghostlock_binary(prof)
+            device.push_checked(bin_path, REMOTE_GHOSTLOCK_PATH)
+            device.shell("chmod-ghostlock-selftest", "chmod", "755", REMOTE_GHOSTLOCK_PATH)
+            res = device.shell_raw(
+                "run-ghostlock-selftest",
+                f"{REMOTE_GHOSTLOCK_PATH} --selftest",
+                timeout=120,
+                check=False,
+            )
+            selftest_result = {
+                "attempted": True,
+                "returncode": res.get("returncode"),
+                "timed_out": res.get("timed_out", False),
+                "stdout_tail": res.get("stdout", "").splitlines()[-20:],
+            }
+        finally:
+            device.shell("rm-ghostlock-selftest", f"rm -f {REMOTE_GHOSTLOCK_PATH}", check=False)
+
+    report = {
+        "at": utc_now(),
+        "report_type": "coffey-compatibility-report",
+        "temp_root_profile_match": prof["id"] if prof else None,
+        "build_id": props.get("ro.build.id", ""),
+        "expected_build_id": prof.get("expected_build_id", "") if prof else "",
+        "exact_build_match": bool(prof and props.get("ro.build.id", "") == prof.get("expected_build_id", "")),
+        "kernel_release": uname_r,
+        "expected_kernel": prof.get("expected_kernel", "") if prof else "",
+        "exact_kernel_match": bool(prof and uname_r == prof.get("expected_kernel", "")),
+        "kernel_arch": uname_m,
+        "selinux_enforce": selinux_mode,
+        "perf_event_paranoid": perf_paranoid,
+        "warnings": warnings,
+        "ghostlock_selftest": selftest_result,
+        "optee_and_partition_scan": compat,
+    }
+    report_path = device.s.path / "coffey-report-redacted.json"
+    save_json(report_path, report)
+    report["report_file"] = str(report_path)
+    log(f"Saved redacted coffey report to: {report_path}")
+    return report

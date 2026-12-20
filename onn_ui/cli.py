@@ -116,6 +116,8 @@ def run_cli(
     ghostlock_coffey: bool = False,
     ghostlock_mode: str = "cred",
     ghostlock_attempts: int = 6,
+    coffey_report: bool = False,
+    coffey_selftest: bool = False,
     app_unlock: bool = False,
     magisk_version: str = "30.7",
     use_prebuilt_boot: bool = False,
@@ -153,6 +155,13 @@ def run_cli(
             report = wf.scan_compatibility(resolved)
             print("\n" + _c("36;1", "Read-Only Compatibility Scan Report (Serial Redacted)"))
             print(json.dumps(report, indent=2))
+            return 0
+
+        if coffey_report:
+            report = wf.coffey_report(resolved, run_selftest=coffey_selftest)
+            print("\n" + _c("36;1", "Coffey Compatibility Report (Serial Redacted)"))
+            print(json.dumps(report, indent=2))
+            print("\n" + _c("32;1", f"Send back this file: {report['report_file']}"))
             return 0
 
         if ghostlock_coffey:

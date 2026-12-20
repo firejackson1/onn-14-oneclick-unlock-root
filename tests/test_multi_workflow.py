@@ -19,6 +19,7 @@ from onn_core.config import (  # noqa: E402
 )
 from onn_core.ghostlock_engine import (  # noqa: E402
     build_ghostlock_args,
+    generate_coffey_report,
     parse_ghostlock_output,
     resolve_ghostlock_binary,
 )
@@ -229,6 +230,38 @@ class TestMultiDeviceOneClick(unittest.TestCase):
         else:
             with self.assertRaises(StopError):
                 resolve_ghostlock_binary(prof)
+
+    def test_generate_coffey_report_writes_redacted_file(self) -> None:
+        from unittest.mock import MagicMock, patch
+
+        with tempfile.TemporaryDirectory() as td:
+            sess = MagicMock()
+            sess.path = Path(td)
+            dev = MagicMock()
+            dev.s = sess
+            dev.getprops.return_value = {
+                "ro.product.device": "coffey",
+                "ro.serialno": "CUSA1234567890",
+                "ro.build.id": "URO4.260304.011.B1",
+                "ro.product.cpu.abilist": "armeabi-v7a,armeabi",
+            }
+            dev.shell_raw.side_effect = [
+                {"returncode": 0, "stdout": "5.15.196-android14-11-g3d26c188ef7e-ab14657224\n"},
+                {"returncode": 0, "stdout": "aarch64\n"},
+                {"returncode": 0, "stdout": "Enforcing\n"},
+                {"returncode": 0, "stdout": "-1\n"},
+                {"returncode": 0, "stdout": "5.15.196-android14-11-g3d26c188ef7e-ab14657224\n"},
+            ]
+            with patch(
+                "onn_core.ghostlock_engine.scan_any_device_compatibility",
+                return_value={"read_only_scan": True, "optee_avb_probe": {"avb_ta_reachable_from_shell": False}},
+            ):
+                rep = generate_coffey_report(dev, run_selftest=False)
+
+            self.assertTrue(rep["exact_build_match"])
+            self.assertTrue(rep["exact_kernel_match"])
+            self.assertEqual(rep["kernel_arch"], "aarch64")
+            self.assertTrue(Path(rep["report_file"]).is_file())
 
 
 if __name__ == "__main__":

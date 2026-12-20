@@ -60,6 +60,16 @@ def main(argv: list[str] | None = None) -> int:
         help="GhostLock reclaim attempts per round (1-6, default: 6)",
     )
     parser.add_argument(
+        "--coffey-report",
+        action="store_true",
+        help="Generate a serial-redacted coffey compatibility report file in work/",
+    )
+    parser.add_argument(
+        "--coffey-selftest",
+        action="store_true",
+        help="With --coffey-report: also run non-destructive ghostlock --selftest",
+    )
+    parser.add_argument(
         "--jarvis2-app-unlock",
         action="store_true",
         help="Use tlsnine/ONN-4K-Pro-Simple app-only unlock on jarvis2 build 15016191",
@@ -104,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         or args.check_only
         or args.scan_compat
         or args.ghostlock_coffey
+        or args.coffey_report
         or not _can_launch_gui()
     ):
         from onn_ui.cli import run_cli
@@ -116,6 +127,8 @@ def main(argv: list[str] | None = None) -> int:
             ghostlock_coffey=args.ghostlock_coffey,
             ghostlock_mode=args.ghostlock_mode,
             ghostlock_attempts=args.ghostlock_attempts,
+            coffey_report=args.coffey_report,
+            coffey_selftest=args.coffey_selftest,
             app_unlock=args.jarvis2_app_unlock,
             magisk_version="31.1" if args.magisk_31 else "30.7",
             use_prebuilt_boot=args.use_prebuilt_boot,

@@ -15,7 +15,11 @@ from .config import (
     match_temp_root_profile,
 )
 from .extras_engine import unlock_jarvis2_via_app
-from .ghostlock_engine import run_ghostlock_on_device, validate_coffey_device
+from .ghostlock_engine import (
+    generate_coffey_report,
+    run_ghostlock_on_device,
+    validate_coffey_device,
+)
 from .root_engine import (
     ensure_magisk_apk,
     ensure_stock_partition_image,
@@ -151,6 +155,18 @@ class OnnMultiWorkflow:
             spawn_shell=spawn_shell,
             on_log=self.cb.log,
             wait_reconnect=_wait_reconnect,
+            registry=self.registry,
+        )
+
+    def coffey_report(self, target: str, run_selftest: bool = False) -> dict:
+        """Generate a serial-redacted coffey compatibility and GhostLock readiness report."""
+        require(bool(self.adb_path), "adb not found in PATH.")
+        session = Session(WORK_DIR, "coffey-report", logger=self.cb.log)
+        device = AdbDevice(session, target, self.adb_path)
+        return generate_coffey_report(
+            device,
+            run_selftest=run_selftest,
+            on_log=self.cb.log,
             registry=self.registry,
         )
 
