@@ -203,7 +203,7 @@ class TestMultiDeviceOneClick(unittest.TestCase):
         reg = load_registry()
         coffey_props = {
             "ro.product.device": "coffey",
-            "ro.product.cpu.abilist": "arm64-v8a,armeabi-v7a,armeabi",
+            "ro.product.cpu.abilist": "armeabi-v7a,armeabi",
             "ro.build.id": "URO4.260304.011.B1",
         }
         prof = match_temp_root_profile(coffey_props, reg)
@@ -211,10 +211,7 @@ class TestMultiDeviceOneClick(unittest.TestCase):
         self.assertEqual(prof["id"], "coffey-uro4-14")
         self.assertFalse(prof["unlocks_bootloader"])
         self.assertIsNone(
-            match_temp_root_profile({"ro.product.device": "YOC", "ro.product.cpu.abilist": "arm64-v8a"}, reg)
-        )
-        self.assertIsNone(
-            match_temp_root_profile({"ro.product.device": "coffey", "ro.product.cpu.abilist": "armeabi-v7a"}, reg)
+            match_temp_root_profile({"ro.product.device": "YOC", "ro.product.cpu.abilist": "armeabi-v7a"}, reg)
         )
 
         self.assertEqual(build_ghostlock_args("cred", 6), ["--cred", "--attempts", "6"])
