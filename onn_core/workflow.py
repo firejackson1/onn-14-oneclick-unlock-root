@@ -11,6 +11,7 @@ from .config import (
     WORK_DIR,
     load_registry,
 )
+from .ghostlock_engine import run_ghostlock_on_device
 from .root_engine import (
     ensure_stock_partition_image,
     flash_partition_via_fastbootd,
@@ -118,6 +119,34 @@ class OnnMultiWorkflow:
         session = Session(WORK_DIR, "compat-scan", logger=self.cb.log)
         device = AdbDevice(session, target, self.adb_path)
         return scan_any_device_compatibility(device, registry=self.registry)
+
+    def run_ghostlock_coffey(
+        self,
+        target: str,
+        mode: str = "cred",
+        attempts: int = 6,
+        max_retries: int = 3,
+        spawn_shell: bool = False,
+    ) -> dict:
+        """Run GhostLock (CVE-2026-43499) temporary root on a coffey (onn. 4K Plus) device."""
+        require(bool(self.adb_path), "adb not found in PATH.")
+        session = Session(WORK_DIR, "ghostlock-coffey", logger=self.cb.log)
+        device = AdbDevice(session, target, self.adb_path)
+
+        def _wait_reconnect(cur_target: str, serial: str) -> AdbDevice:
+            reconn = self.wait_for_adb_reconnect(cur_target, serial, expect_orange=False, timeout_seconds=180)
+            return AdbDevice(session, reconn, self.adb_path)
+
+        return run_ghostlock_on_device(
+            device,
+            mode=mode,
+            attempts=attempts,
+            max_retries=max_retries,
+            spawn_shell=spawn_shell,
+            on_log=self.cb.log,
+            wait_reconnect=_wait_reconnect,
+            registry=self.registry,
+        )
 
     def probe_device(self, target: str) -> DeviceProbe:
         """Read-only probe of a supported onn. model (`YOC`, `jarvis2` US/ROW)."""

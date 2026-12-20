@@ -137,8 +137,8 @@
     {
       "device": "coffey",
       "name": "2025 onn. 4K Plus (coffey / CS116K4 — SDMC DV6116N, Amlogic S905X5M)",
-      "note": "High-probability candidate (same SDMC OEM + Amlogic S905X5M SoC as jarvis2, Android 14 URO* branch). Click 'Scan Any onn. Compatibility (Read-Only)' to safely probe /dev/tee0 OP-TEE AVB TA and generate a report so its exact OTA hash and unlock binary can be added!",
-      "repo": "https://github.com/firejackson1/onn-14-oneclick-unlock-root/issues"
+      "note": "Temporary local root via GhostLock (CVE-2026-43499, chaitan3/ghostlock-coffey) is supported for build URO4.260304.011.B1 on a locked bootloader (--ghostlock-coffey). Permanent OP-TEE /dev/tee0 bootloader unlock is still unverified; use 'Scan Any onn. Compatibility (Read-Only)' to probe /dev/tee0.",
+      "repo": "https://github.com/chaitan3/ghostlock-coffey"
     },
     {
       "device": "XNA",
@@ -163,6 +163,24 @@
       "name": "2021 onn. FHD Streaming Stick (stephen / DV6073S — Amlogic S805Y)",
       "note": "Earlier Android TV 2021 generation; uses standard fastboot/aml-upgrade unlock rather than Android 14 OP-TEE AVB.",
       "repo": "https://xdaforums.com"
+    }
+  ],
+  "temp_root_profiles": [
+    {
+      "id": "coffey-uro4-14",
+      "name": "2025 onn. 4K Plus (coffey — GhostLock Temporary Root)",
+      "device_names": ["coffey"],
+      "abi": "arm64-v8a",
+      "expected_build_id": "URO4.260304.011.B1",
+      "expected_kernel": "5.15.196-android14-11-g3d26c188ef7e-ab14657224",
+      "cve": "CVE-2026-43499",
+      "binary": "bin/arm64-v8a/ghostlock",
+      "source_dir": "native/ghostlock-coffey",
+      "build_script": "tools/build_ghostlock_coffey.sh",
+      "default_mode": "cred",
+      "default_attempts": 6,
+      "unlocks_bootloader": false,
+      "upstream_repo": "https://github.com/chaitan3/ghostlock-coffey"
     }
   ]
 }

@@ -16,6 +16,9 @@ NATIVE_SHA256_PATH = ASSETS_DIR / "NATIVE_SHA256.json"
 FETCH_OTA_TOOL = ASSETS_DIR / "tools" / "fetch_full_ota_partitions.py"
 INSPECT_BOOT_TOOL = ASSETS_DIR / "tools" / "inspect_boot_image.py"
 READ_STATE_BIN = ASSETS_DIR / "bin" / "armeabi-v7a" / "read_state"
+GHOSTLOCK_BIN = ASSETS_DIR / "bin" / "arm64-v8a" / "ghostlock"
+GHOSTLOCK_SRC_DIR = ASSETS_DIR / "native" / "ghostlock-coffey"
+GHOSTLOCK_BUILD_SCRIPT = ASSETS_DIR / "tools" / "build_ghostlock_coffey.sh"
 
 UNLOCKED_BOOT_PROPS = {
     "ro.boot.flash.locked": "0",
@@ -89,6 +92,21 @@ def match_external_model(props: dict[str, str], registry: dict | None = None) ->
     for ext in reg.get("known_external_models", []):
         if ext["device"].lower() == dev.lower():
             return ext
+    return None
+
+
+def match_temp_root_profile(props: dict[str, str], registry: dict | None = None) -> dict | None:
+    """Return a matching temporary-root profile (e.g. GhostLock for coffey), or None."""
+    reg = registry or load_registry()
+    dev = props.get("ro.product.device", "")
+    abilist = [a.strip() for a in props.get("ro.product.cpu.abilist", "").split(",") if a.strip()]
+    for prof in reg.get("temp_root_profiles", []):
+        allowed_devs = _profile_device_names(prof)
+        if dev not in allowed_devs:
+            continue
+        if prof.get("abi") and abilist and prof["abi"] not in abilist:
+            continue
+        return prof
     return None
 
 

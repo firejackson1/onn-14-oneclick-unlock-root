@@ -113,6 +113,9 @@ def run_cli(
     fastboot: str | None = None,
     check_only: bool = False,
     scan_compat: bool = False,
+    ghostlock_coffey: bool = False,
+    ghostlock_mode: str = "cred",
+    ghostlock_attempts: int = 6,
 ) -> int:
     print(_c("33;1", "\n[UNTESTED] Walmart onn. Android 14 Multi-Device Unlock & Root Wizard"))
     print("Supported profiles: YOC (15051976, 16202347) · jarvis2 US (15640252) · jarvis2 CA/ROW (15016191)")
@@ -147,6 +150,18 @@ def run_cli(
             report = wf.scan_compatibility(resolved)
             print("\n" + _c("36;1", "Read-Only Compatibility Scan Report (Serial Redacted)"))
             print(json.dumps(report, indent=2))
+            return 0
+
+        if ghostlock_coffey:
+            spawn = ghostlock_mode != "selftest" and sys.stdin.isatty() and sys.stdout.isatty()
+            res = wf.run_ghostlock_coffey(
+                resolved,
+                mode=ghostlock_mode,
+                attempts=ghostlock_attempts,
+                spawn_shell=spawn,
+            )
+            print("\n" + _c("32;1", "GhostLock (coffey) Completed"))
+            print(json.dumps(res, indent=2))
             return 0
 
         if check_only:

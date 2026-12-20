@@ -207,6 +207,22 @@ class OnnMultiGUI:
         )
         self.scan_btn.pack(side="left", padx=(0, 10))
 
+        self.ghostlock_btn = tk.Button(
+            row2,
+            text="GhostLock Temp Root (coffey)",
+            command=self._run_ghostlock_coffey,
+            bg="#334155",
+            fg=AMBER,
+            activebackground="#475569",
+            activeforeground=AMBER,
+            font=("Sans", 10),
+            relief="flat",
+            padx=12,
+            pady=7,
+            cursor="hand2",
+        )
+        self.ghostlock_btn.pack(side="left", padx=(0, 10))
+
         self.cancel_btn = tk.Button(
             row2,
             text="Stop",
@@ -247,7 +263,7 @@ class OnnMultiGUI:
 
         tk.Label(
             left,
-            text="Supported Models:\n• YOC (onn. 4K Box, 15051976 / 16202347)\n• jarvis2 US (2026 4K Pro, 15640252)\n• jarvis2 ROW (2026 4K Pro, 15016191)\n• Scan button tests /dev/tee0 on any box.",
+            text="Supported Models:\n• YOC (onn. 4K Box, 15051976 / 16202347)\n• jarvis2 US (2026 4K Pro, 15640252)\n• jarvis2 ROW (2026 4K Pro, 15016191)\n• coffey (2025 4K Plus, GhostLock temp root)\n• Scan button tests /dev/tee0 on any box.",
             fg=MUTED,
             bg=CARD,
             font=("Sans", 8),
@@ -325,6 +341,7 @@ class OnnMultiGUI:
         self.start_btn.configure(state=state)
         self.probe_btn.configure(state=state)
         self.scan_btn.configure(state=state)
+        self.ghostlock_btn.configure(state=state)
         self.refresh_btn.configure(state=state)
         self.cancel_btn.configure(state="normal" if busy else "disabled")
         self.status_pill.configure(text=status_text, fg=color)
@@ -412,6 +429,53 @@ class OnnMultiGUI:
             except Exception as exc:
                 self._log_threadsafe(f"SCAN ERROR: {exc}")
                 self.root.after(0, lambda: self._set_busy(False, "Scan failed", RED))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _run_ghostlock_coffey(self) -> None:
+        target = self.target_var.get().strip()
+        if not target:
+            messagebox.showwarning("No device selected", "Select or connect an ADB device first.", parent=self.root)
+            return
+        if not messagebox.askyesno(
+            "GhostLock Temp Root (coffey)",
+            "Run GhostLock (CVE-2026-43499) on 2025 onn. 4K Plus (coffey)?\n\n"
+            "• Grants temporary root + permissive SELinux (does NOT unlock the bootloader).\n"
+            "• Probabilistic UAF: may take multiple rounds or reboot the device mid-run.\n\n"
+            "Continue?",
+            parent=self.root,
+        ):
+            return
+        self._set_busy(True, "Running GhostLock (coffey)…", AMBER)
+
+        def _worker() -> None:
+            try:
+                res = self.workflow.run_ghostlock_coffey(target, mode="cred", attempts=6, spawn_shell=False)
+                self._log_threadsafe("GHOSTLOCK (coffey) RESULT:\n" + json.dumps(res, indent=2))
+                self.root.after(
+                    0,
+                    lambda r=res: (
+                        self._set_busy(False, "GhostLock Temp Root ✓", GREEN),
+                        messagebox.showinfo(
+                            "GhostLock Succeeded",
+                            f"Profile: {r['profile_id']}\n"
+                            f"Round: {r['round']}\n"
+                            f"SELinux permissive (enforce=0): {r['selinux_permissive']}\n\n"
+                            "For an interactive root shell, run:\n"
+                            "  ./run.sh --ghostlock-coffey",
+                            parent=self.root,
+                        ),
+                    ),
+                )
+            except Exception as exc:
+                self._log_threadsafe(f"GHOSTLOCK ERROR: {exc}")
+                self.root.after(
+                    0,
+                    lambda e=exc: (
+                        self._set_busy(False, "GhostLock failed", RED),
+                        messagebox.showerror("GhostLock Error", str(e), parent=self.root),
+                    ),
+                )
 
         threading.Thread(target=_worker, daemon=True).start()
 

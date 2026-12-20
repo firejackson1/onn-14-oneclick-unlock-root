@@ -30,7 +30,9 @@
 
 Plugging in **any** other `onn.` model identifies it by name and guides you accordingly:
 
-* **`coffey` (2025 onn. 4K Plus — SDMC `DV6116N`, Amlogic S905X5M):** High-probability OP-TEE AVB candidate — run **`Scan Any onn. Compatibility (Read-Only)`** (`--scan-compat`) to safely probe `/dev/tee0` and save a redacted report so its OTA hash and binary can be added!
+* **`coffey` (2025 onn. 4K Plus — SDMC `DV6116N`, Amlogic S905X5M):**
+  * **Temporary Local Root (`--ghostlock-coffey`):** Integrates [`chaitan3/ghostlock-coffey`](https://github.com/chaitan3/ghostlock-coffey) (CVE-2026-43499) for build `URO4.260304.011.B1` (`arm64-v8a`) on a **locked bootloader** (temporary root + permissive SELinux, does not unlock bootloader or flash Magisk). Build the `aarch64` binary first with Android NDK using `assets/tools/build_ghostlock_coffey.sh`.
+  * **OP-TEE AVB Probe (`--scan-compat`):** Permanent `/dev/tee0` bootloader unlock remains unverified — run **`Scan Any onn. Compatibility (Read-Only)`** (`--scan-compat`) to safely probe `/dev/tee0`.
 * **`XNA` (`onn_2k_gtv` — 2023 onn. FHD Stick, SDMC `DV6101K`, Amlogic S805X2):** High-probability OP-TEE AVB candidate — run **`Scan Any onn. Compatibility (Read-Only)`** (`--scan-compat`).
 * **`wayne` (Realtek RTD1325, `UKRB` branch):** Flagged as Realtek silicon (not Amlogic OP-TEE).
 * **`dopinder` (2021 4K UHD `STI6140`) & `stephen` (2021 FHD `DV6073S`):** Flagged as standard `fastboot flashing unlock` models.

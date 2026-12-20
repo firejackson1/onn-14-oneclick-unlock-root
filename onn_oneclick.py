@@ -42,6 +42,23 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Read-only /dev/tee0 OP-TEE AVB compatibility scan on ANY connected Android TV device",
     )
+    parser.add_argument(
+        "--ghostlock-coffey",
+        action="store_true",
+        help="Run GhostLock (CVE-2026-43499) temporary root on 2025 onn. 4K Plus (coffey)",
+    )
+    parser.add_argument(
+        "--ghostlock-mode",
+        choices=("cred", "cred-only", "selftest"),
+        default="cred",
+        help="GhostLock mode when using --ghostlock-coffey (default: cred)",
+    )
+    parser.add_argument(
+        "--ghostlock-attempts",
+        type=int,
+        default=6,
+        help="GhostLock reclaim attempts per round (1-6, default: 6)",
+    )
     parser.add_argument("--list-profiles", action="store_true", help="List supported pinned device profiles and exit")
     parser.add_argument("--verify-files", action="store_true", help="Verify packaged binary hashes offline and exit")
     args = parser.parse_args(argv)
@@ -56,10 +73,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.list_profiles:
         reg = load_registry()
-        print(json.dumps(reg["supported_profiles"], indent=2))
+        print(
+            json.dumps(
+                {
+                    "supported_profiles": reg["supported_profiles"],
+                    "temp_root_profiles": reg.get("temp_root_profiles", []),
+                },
+                indent=2,
+            )
+        )
         return 0
 
-    if args.cli or args.check_only or args.scan_compat or not _can_launch_gui():
+    if args.cli or args.check_only or args.scan_compat or args.ghostlock_coffey or not _can_launch_gui():
         from onn_ui.cli import run_cli
         return run_cli(
             target=args.target,
@@ -67,6 +92,9 @@ def main(argv: list[str] | None = None) -> int:
             fastboot=args.fastboot,
             check_only=args.check_only,
             scan_compat=args.scan_compat,
+            ghostlock_coffey=args.ghostlock_coffey,
+            ghostlock_mode=args.ghostlock_mode,
+            ghostlock_attempts=args.ghostlock_attempts,
         )
 
     from onn_ui.gui import run_gui

@@ -15,6 +15,12 @@ from onn_core.config import (  # noqa: E402
     load_registry,
     match_external_model,
     match_supported_profile,
+    match_temp_root_profile,
+)
+from onn_core.ghostlock_engine import (  # noqa: E402
+    build_ghostlock_args,
+    parse_ghostlock_output,
+    resolve_ghostlock_binary,
 )
 from onn_core.root_engine import validate_android_boot_layout  # noqa: E402
 from onn_core.transport import StopError, parse_getprop, redact_serial  # noqa: E402
@@ -187,6 +193,38 @@ class TestMultiDeviceOneClick(unittest.TestCase):
     def test_lf_line_endings(self) -> None:
         for rel in ("run.sh", "install-linux.sh", "Onn-OneClick.desktop", "onn_oneclick.py"):
             self.assertNotIn(b"\r\n", (APP_ROOT / rel).read_bytes(), f"{rel} has CRLF!")
+
+    def test_ghostlock_coffey_profile_and_helpers(self) -> None:
+        reg = load_registry()
+        coffey_props = {
+            "ro.product.device": "coffey",
+            "ro.product.cpu.abilist": "arm64-v8a,armeabi-v7a,armeabi",
+            "ro.build.id": "URO4.260304.011.B1",
+        }
+        prof = match_temp_root_profile(coffey_props, reg)
+        self.assertIsNotNone(prof)
+        self.assertEqual(prof["id"], "coffey-uro4-14")
+        self.assertFalse(prof["unlocks_bootloader"])
+        self.assertIsNone(
+            match_temp_root_profile({"ro.product.device": "YOC", "ro.product.cpu.abilist": "arm64-v8a"}, reg)
+        )
+        self.assertIsNone(
+            match_temp_root_profile({"ro.product.device": "coffey", "ro.product.cpu.abilist": "armeabi-v7a"}, reg)
+        )
+
+        self.assertEqual(build_ghostlock_args("cred", 6), ["--cred", "--attempts", "6"])
+        with self.assertRaises(StopError):
+            build_ghostlock_args("invalid", 6)
+        with self.assertRaises(StopError):
+            build_ghostlock_args("cred", 9)
+
+        parsed = parse_ghostlock_output("hits=3/3\nenforce=0\ninit check: attr/current=u:r:shell:s0\n", 99)
+        self.assertTrue(parsed["succeeded"])
+        self.assertTrue(parsed["selinux_permissive"])
+
+        if not (APP_ROOT / prof["binary"]).is_file():
+            with self.assertRaises(StopError):
+                resolve_ghostlock_binary(prof)
 
 
 if __name__ == "__main__":
