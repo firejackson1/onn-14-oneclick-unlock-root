@@ -1,0 +1,47 @@
+name: Build GhostLock (coffey) & Run Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Android NDK r27d
+        run: |
+          NDK_ZIP="android-ndk-r27d-linux.zip"
+          curl -sSL "https://dl.google.com/android/repository/${NDK_ZIP}" -o "${RUNNER_TEMP}/${NDK_ZIP}"
+          unzip -q "${RUNNER_TEMP}/${NDK_ZIP}" -d "${RUNNER_TEMP}/ndk"
+          echo "ANDROID_NDK_HOME=${RUNNER_TEMP}/ndk/android-ndk-r27d" >> "$GITHUB_ENV"
+
+      - name: Build ghostlock (aarch64)
+        run: |
+          chmod +x assets/tools/build_ghostlock_coffey.sh
+          bash assets/tools/build_ghostlock_coffey.sh
+          file assets/bin/arm64-v8a/ghostlock
+
+      - name: Run unit tests & verify packaged files
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 onn_oneclick.py --verify-files
+          python3 onn_oneclick.py --list-profiles >/dev/null
+
+      - name: Upload compiled ghostlock binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghostlock-coffey-arm64-v8a
+          path: assets/bin/arm64-v8a/ghostlock
+          if-no-files-found: error
