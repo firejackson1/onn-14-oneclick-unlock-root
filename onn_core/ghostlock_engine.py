@@ -33,6 +33,7 @@ def resolve_ghostlock_binary(profile: dict | None = None) -> Path:
 def validate_coffey_device(
     device: AdbDevice,
     registry: dict | None = None,
+    strict_version: bool = True,
 ) -> tuple[dict[str, str], dict, list[str]]:
     """Verify the connected ADB device matches a temp-root profile (coffey) and return warnings."""
     reg = registry or load_registry()
@@ -49,20 +50,26 @@ def validate_coffey_device(
     warnings: list[str] = []
     build_id = props.get("ro.build.id", "")
     expected_build = prof.get("expected_build_id", "")
-    if expected_build and build_id and build_id != expected_build:
-        warnings.append(
-            f"Build ID '{build_id}' differs from tested target '{expected_build}'; "
-            "kernel offsets may not match."
+    if expected_build and build_id != expected_build:
+        msg = (
+            f"Unsupported coffey build '{build_id or '<unknown>'}' "
+            f"(GhostLock requires '{expected_build}')."
         )
+        if strict_version:
+            raise StopError(msg)
+        warnings.append(msg)
 
     uname_res = device.shell_raw("ghostlock-uname", "uname -r", check=False)
     kernel_rel = uname_res.get("stdout", "").strip()
     expected_kernel = prof.get("expected_kernel", "")
-    if expected_kernel and kernel_rel and kernel_rel != expected_kernel:
-        warnings.append(
-            f"Kernel '{kernel_rel}' differs from tested '{expected_kernel}'; "
-            "stack/struct offsets may differ."
+    if expected_kernel and kernel_rel != expected_kernel:
+        msg = (
+            f"Unsupported coffey kernel '{kernel_rel or '<unknown>'}' "
+            f"(GhostLock requires '{expected_kernel}')."
         )
+        if strict_version:
+            raise StopError(msg)
+        warnings.append(msg)
 
     return props, prof, warnings
 

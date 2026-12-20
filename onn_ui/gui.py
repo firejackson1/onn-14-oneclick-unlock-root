@@ -495,14 +495,28 @@ class OnnMultiGUI:
                 self.root.after(
                     0,
                     lambda r=res: (
-                        self._set_busy(False, "Unlocked & Rooted ✓", GREEN),
+                        self._set_busy(
+                            False,
+                            "GhostLock Temp Root ✓" if "selinux_permissive" in r else "Unlocked & Rooted ✓",
+                            GREEN,
+                        ),
                         messagebox.showinfo(
                             "Success!",
-                            f"Profile: {r['profile_id']}\n"
-                            f"Partition: {r['target_partition']}\n"
-                            f"su -c id: {r['su_id']}\n"
-                            f"Readback SHA-256: {r['partition_readback_sha256']}\n"
-                            "Verified Boot State: orange (unlocked)",
+                            (
+                                f"Profile: {r['profile_id']}\n"
+                                f"Round: {r['round']}\n"
+                                f"SELinux permissive (enforce=0): {r['selinux_permissive']}\n\n"
+                                "For an interactive root shell, run:\n"
+                                "  ./run.sh --ghostlock-coffey"
+                            )
+                            if "selinux_permissive" in r
+                            else (
+                                f"Profile: {r['profile_id']}\n"
+                                f"Partition: {r['target_partition']}\n"
+                                f"su -c id: {r['su_id']}\n"
+                                f"Readback SHA-256: {r['partition_readback_sha256']}\n"
+                                "Verified Boot State: orange (unlocked)"
+                            ),
                             parent=self.root,
                         ),
                     ),

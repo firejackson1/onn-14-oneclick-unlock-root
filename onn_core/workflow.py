@@ -10,8 +10,10 @@ from .config import (
     UNLOCKED_BOOT_PROPS,
     WORK_DIR,
     load_registry,
+    match_supported_profile,
+    match_temp_root_profile,
 )
-from .ghostlock_engine import run_ghostlock_on_device
+from .ghostlock_engine import run_ghostlock_on_device, validate_coffey_device
 from .root_engine import (
     ensure_stock_partition_image,
     flash_partition_via_fastbootd,
@@ -149,10 +151,40 @@ class OnnMultiWorkflow:
         )
 
     def probe_device(self, target: str) -> DeviceProbe:
-        """Read-only probe of a supported onn. model (`YOC`, `jarvis2` US/ROW)."""
+        """Read-only probe of a supported onn. model (`YOC`, `jarvis2`, `SNA`, `coffey`)."""
         require(bool(self.adb_path), "adb not found in PATH.")
         session = Session(WORK_DIR, "probe", logger=self.cb.log)
         device = AdbDevice(session, target, self.adb_path)
+        props = device.getprops("probe-identify")
+        if match_supported_profile(props, self.registry) is None:
+            temp_prof = match_temp_root_profile(props, self.registry)
+            if temp_prof is not None:
+                c_props, c_prof, _warnings = validate_coffey_device(
+                    device, registry=self.registry, strict_version=True
+                )
+                return DeviceProbe(
+                    target=target,
+                    profile_id=c_prof["id"],
+                    profile_name=c_prof["name"],
+                    serial=c_props.get("ro.serialno", ""),
+                    device=c_props.get("ro.product.device", ""),
+                    fingerprint=c_props.get("ro.build.fingerprint", ""),
+                    bootloader=c_props.get("ro.bootloader", ""),
+                    slot=c_props.get("ro.boot.slot_suffix", ""),
+                    target_partition="temporary-root (locked bootloader)",
+                    verified_boot_state=c_props.get("ro.boot.verifiedbootstate", ""),
+                    flash_locked=c_props.get("ro.boot.flash.locked", ""),
+                    vbmeta_state=c_props.get("ro.boot.vbmeta.device_state", ""),
+                    tee_lock_state=1,
+                    magisk_installed=False,
+                    su_binary_present=False,
+                    recommended_stage="ghostlock",
+                    summary=(
+                        f"Matched {c_prof['name']} on build {c_props.get('ro.build.id', '')}. "
+                        "Ready for GhostLock temporary root (CVE-2026-43499)."
+                    ),
+                )
+
         props, prof = identify_supported_device(device, registry=self.registry)
         tee_state, _boot = read_trusted_lock_state(device, registry=self.registry)
 
@@ -278,8 +310,34 @@ class OnnMultiWorkflow:
         self.cb.set_stage("detect", "running")
         self._check_cancel()
         target = initial_target
-        probe = self.probe_device(target)
         device = AdbDevice(session, target, self.adb_path)
+        raw_props = device.getprops("detect-model")
+        if match_supported_profile(raw_props, self.registry) is None:
+            temp_prof = match_temp_root_profile(raw_props, self.registry)
+            if temp_prof is not None:
+                c_props, c_prof, _warnings = validate_coffey_device(
+                    device, registry=self.registry, strict_version=True
+                )
+                self.cb.log(
+                    f"Matched temp-root profile [{c_prof['id']}]: {c_prof['name']} | "
+                    f"build={c_props.get('ro.build.id', '')}"
+                )
+                self.cb.set_stage("detect", "done")
+                accepted = self.cb.confirm(
+                    "Confirm GhostLock Temporary Root (coffey)",
+                    f"Model: {c_prof['name']}\n"
+                    f"Build: {c_props.get('ro.build.id', '')}\n\n"
+                    "This uses GhostLock (CVE-2026-43499) to grant temporary root + permissive SELinux "
+                    "on a locked bootloader (does not unlock the bootloader or flash Magisk).\n"
+                    "Probabilistic UAF: may take multiple rounds or reboot mid-run.\n\n"
+                    "Proceed?",
+                )
+                require(accepted, "User declined GhostLock temporary root confirmation.")
+                res = self.run_ghostlock_coffey(target, mode="cred", attempts=6, spawn_shell=False)
+                self.cb.set_stage("finish_root", "done")
+                return res
+
+        probe = self.probe_device(target)
         _props, prof = identify_supported_device(device, registry=self.registry)
 
         self.cb.log(
