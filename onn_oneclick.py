@@ -74,21 +74,6 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Use bundled pre-patched Magisk v31.1 init_boot on jarvis2 build 15016191",
     )
-    parser.add_argument(
-        "--launcher",
-        action="store_true",
-        help="Install latest Sva Launcher (clay-36/Sva-launcher) and set as Home",
-    )
-    parser.add_argument(
-        "--disable-stock-launcher",
-        action="store_true",
-        help="With --launcher: also disable the stock Google TV launcher",
-    )
-    parser.add_argument(
-        "--launcher-restore",
-        action="store_true",
-        help="Re-enable the stock Google TV launcher and set it as Home",
-    )
     parser.add_argument("--list-profiles", action="store_true", help="List supported pinned device profiles and exit")
     parser.add_argument("--verify-files", action="store_true", help="Verify packaged binary hashes offline and exit")
     args = parser.parse_args(argv)
@@ -119,8 +104,6 @@ def main(argv: list[str] | None = None) -> int:
         or args.check_only
         or args.scan_compat
         or args.ghostlock_coffey
-        or args.launcher
-        or args.launcher_restore
         or not _can_launch_gui()
     ):
         from onn_ui.cli import run_cli
@@ -136,9 +119,6 @@ def main(argv: list[str] | None = None) -> int:
             app_unlock=args.jarvis2_app_unlock,
             magisk_version="31.1" if args.magisk_31 else "30.7",
             use_prebuilt_boot=args.use_prebuilt_boot,
-            launcher=args.launcher,
-            disable_stock_launcher=args.disable_stock_launcher,
-            launcher_restore=args.launcher_restore,
         )
 
     from onn_ui.gui import run_gui

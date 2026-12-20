@@ -14,11 +14,7 @@ from .config import (
     match_supported_profile,
     match_temp_root_profile,
 )
-from .extras_engine import (
-    install_sva_launcher,
-    restore_stock_launcher,
-    unlock_jarvis2_via_app,
-)
+from .extras_engine import unlock_jarvis2_via_app
 from .ghostlock_engine import run_ghostlock_on_device, validate_coffey_device
 from .root_engine import (
     ensure_magisk_apk,
@@ -157,20 +153,6 @@ class OnnMultiWorkflow:
             wait_reconnect=_wait_reconnect,
             registry=self.registry,
         )
-
-    def install_launcher(self, target: str, disable_stock: bool = False) -> dict:
-        """Download, install, and set Sva Launcher as Home (optionally disabling stock)."""
-        require(bool(self.adb_path), "adb not found in PATH.")
-        session = Session(WORK_DIR, "sva-launcher", logger=self.cb.log)
-        device = AdbDevice(session, target, self.adb_path)
-        return install_sva_launcher(device, disable_stock=disable_stock, on_log=self.cb.log)
-
-    def restore_launcher(self, target: str) -> dict:
-        """Re-enable the stock Google TV launcher and set it as Home."""
-        require(bool(self.adb_path), "adb not found in PATH.")
-        session = Session(WORK_DIR, "restore-launcher", logger=self.cb.log)
-        device = AdbDevice(session, target, self.adb_path)
-        return restore_stock_launcher(device, on_log=self.cb.log)
 
     def probe_device(self, target: str) -> DeviceProbe:
         """Read-only probe of a supported onn. model (`YOC`, `jarvis2`, `SNA`, `coffey`)."""

@@ -265,22 +265,6 @@ class OnnMultiGUI:
                 font=("Sans", 9),
             ).pack(side="left", padx=(0, 12))
 
-        self.launcher_btn = tk.Button(
-            row3,
-            text="Install Sva Launcher",
-            command=self._run_sva_launcher,
-            bg="#334155",
-            fg=FG,
-            activebackground="#475569",
-            activeforeground=FG,
-            font=("Sans", 9),
-            relief="flat",
-            padx=10,
-            pady=3,
-            cursor="hand2",
-        )
-        self.launcher_btn.pack(side="right")
-
         # Split layout
         main = tk.Frame(self.root, bg=BG)
         main.pack(fill="both", expand=True, padx=20, pady=(0, 18))
@@ -380,7 +364,6 @@ class OnnMultiGUI:
         self.probe_btn.configure(state=state)
         self.scan_btn.configure(state=state)
         self.ghostlock_btn.configure(state=state)
-        self.launcher_btn.configure(state=state)
         self.refresh_btn.configure(state=state)
         self.cancel_btn.configure(state="normal" if busy else "disabled")
         self.status_pill.configure(text=status_text, fg=color)
@@ -513,48 +496,6 @@ class OnnMultiGUI:
                     lambda e=exc: (
                         self._set_busy(False, "GhostLock failed", RED),
                         messagebox.showerror("GhostLock Error", str(e), parent=self.root),
-                    ),
-                )
-
-        threading.Thread(target=_worker, daemon=True).start()
-
-    def _run_sva_launcher(self) -> None:
-        target = self.target_var.get().strip()
-        if not target:
-            messagebox.showwarning("No device selected", "Select or connect an ADB device first.", parent=self.root)
-            return
-        disable_stock = messagebox.askyesno(
-            "Sva Launcher",
-            "Install latest Sva Launcher (clay-36/Sva-launcher) and set it as Home?\n\n"
-            "Click Yes to ALSO disable the stock Google TV launcher.\n"
-            "Click No to keep the stock Google TV launcher enabled (install Sva only).",
-            parent=self.root,
-        )
-        self._set_busy(True, "Installing Sva Launcher…", ACCENT)
-
-        def _worker() -> None:
-            try:
-                res = self.workflow.install_launcher(target, disable_stock=disable_stock)
-                self._log_threadsafe("SVA LAUNCHER RESULT:\n" + json.dumps(res, indent=2))
-                self.root.after(
-                    0,
-                    lambda r=res: (
-                        self._set_busy(False, "Sva Launcher Installed ✓", GREEN),
-                        messagebox.showinfo(
-                            "Sva Launcher Installed",
-                            f"Tag: {r['sva_tag']}\nHome: {r['home_package']}\n"
-                            f"Disabled stock: {r['disabled_stock'] or 'no'}",
-                            parent=self.root,
-                        ),
-                    ),
-                )
-            except Exception as exc:
-                self._log_threadsafe(f"SVA LAUNCHER ERROR: {exc}")
-                self.root.after(
-                    0,
-                    lambda e=exc: (
-                        self._set_busy(False, "Launcher install failed", RED),
-                        messagebox.showerror("Sva Launcher Error", str(e), parent=self.root),
                     ),
                 )
 
